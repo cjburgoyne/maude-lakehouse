@@ -1,6 +1,6 @@
 """SQLite manifest of landed source files.
 
-Three tables:
+Five tables:
  - source_file_versions: one row per unique file content (dataset + SHA-256). Points at the stored artifact.
  - source_file_observations: one row each time a file is landed, including repeats of content already stored.
    This records that the FDA published a given file on a given date, even when its content hadn't changed.
@@ -56,11 +56,11 @@ CREATE TABLE IF NOT EXISTS source_file_headers (
     member TEXT NOT NULL,
     position INTEGER NOT NULL,
     column_name TEXT NOT NULL,
-    PRIMARY_KEY (version_id, member, position)
+    PRIMARY KEY (version_id, member, position)
 );
 
 CREATE TABLE IF NOT EXISTS bronze_parses (
-    parse_id IINTEGER PRIMARY KEY,
+    parse_id INTEGER PRIMARY KEY,
     version_id INTEGER NOT NULL REFERENCES source_file_versions(version_id),
     member TEXT,
     parser_version TEXT NOT NULL,
@@ -219,7 +219,7 @@ def find_versions(
         params.append(dataset_name)
     if pending_only:
         conditions.append("processing_status = 'pending'")
-    where = f"WHERE = {' AND '.join(conditions)}" if conditions else ""
+    where = f"WHERE {' AND '.join(conditions)}" if conditions else ""
 
     with connect(db_path) as conn:
         conn.row_factory = sqlite3.Row

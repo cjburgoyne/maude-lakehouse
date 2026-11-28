@@ -112,7 +112,7 @@ def run_downloads(args: argparse.Namespace) -> int:
 
 
 def run_parse(args: argparse.Namespace) -> int:
-    """Parse the selection versions. Exit code 1 if any version failed or nothing was selected."""
+    """Parse the selected versions. Exit code 1 if any version failed or nothing was selected."""
     if not args.version_ids and not args.pending:
         print("Give version ids to parse, or --pending for every version not yet parsed.", file=sys.stderr)
         return 2
