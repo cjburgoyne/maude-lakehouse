@@ -1,20 +1,20 @@
-"""Answer the CDC questions from the M0 spike by querying bronze Parquet wtih DuckDB.
+"""Answer the CDC questions from the M0 spike by querying bronze Parquet with DuckDB.
 
 Run from the project root after `maude-lakehouse parse`:
 
-    uf run --with duckdb python analysis/cdc_questions.py > metadata/cdc_findings.md
+    uv run --with duckdb python analysis/cdc_questions.py > metadata/cdc_findings.md
 
-Prints a Markdown report of counts, date ranges, and column names only; no narrative text, names, addresses, or
+Prints a Markdown report of counts, date ranges, and column names only: no narrative text, names, addresses, or
 report keys, so the output can be shared. DuckDB is not a project dependency; `--with duckdb` adds it for this
 run only.
 
-Questions (PROJECT_PLAN.md), "CDC Questions"):
+Questions (PROJECT_PLAN.md, "CDC Questions"):
  1. Are Add/Change files for one month or cumulative?
  2. Does a Change row replace the whole record or only changed fields?
- 3. How are inserts told apart fro updates? Do Change rows reference keys missing elsewhere?
+ 3. How are inserts told apart for updates? Do Change rows reference keys missing elsewhere?
  4. Which date assigns a record to an annual file? Do the files cover each other, with no gaps at year ends?
  5. How many device rows per report, and what identifies a device within a report?
- 6. Are teh 3 quarantined rows per report, and what identifies a device within a report?
+ 6. Are the 3 quarantined mdrfoi records prsent, well formed, in another file?
 """
 
 import argparse
@@ -139,11 +139,11 @@ def source_columns(r: Report, view: str) -> list[str]:
 
 
 def views(r: Report) -> set[str]:
-    return {row[0] for row in r.all("SELECT view_name FROM duckdb_views() WHERE not internal")}
+    return {row[0] for row in r.all("SELECT view_name FROM duckdb_views() WHERE NOT internal")}
 
 
 def inventory(r: Report, available: set[str]) -> None:
-    r.heading("1. File Inventory")
+    r.heading("1. File inventory")
     rows = []
     for dataset in ROLES:
         for role in ("history", "annual", "current", "add", "change"):
@@ -153,7 +153,7 @@ def inventory(r: Report, available: set[str]) -> None:
             total, keys, repeated = r.one(
                 f"""
                 SELECT count(*), count(DISTINCT {KEY}),
-                    (SELECT count(*) FROM (SELECT {KEY} FROM {view} GROUP BY 1 HAVING count(*) > 1))
+                       (SELECT count(*) FROM (SELECT {KEY} FROM {view} GROUP BY 1 HAVING count(*) > 1))
                 FROM {view}
                 """
             )
@@ -213,7 +213,7 @@ def key_overlaps(r: Report, available: set[str], dataset: str) -> None:
         return
     r.heading(f"3. Key overlaps between {dataset} files (distinct report keys in both)")
     for role in roles:
-        r.con.execute(f"CREATE TEMP TABLE keys_{dataset}_{role} AS SELECT DISTINCT {KEY} AS k from {dataset}_{role}")
+        r.con.execute(f"CREATE TEMP TABLE keys_{dataset}_{role} AS SELECT DISTINCT {KEY} AS k FROM {dataset}_{role}")
     rows = []
     for i, a in enumerate(roles):
         for b in roles[i + 1 :]:
@@ -225,14 +225,14 @@ def key_overlaps(r: Report, available: set[str], dataset: str) -> None:
         if role not in roles:
             continue
         others = [o for o in roles if o != role]
-        union = " UNION ".join(f"SELECT k from keys_{dataset}_{o}" for o in others)
+        union = " UNION ".join(f"SELECT k FROM keys_{dataset}_{o}" for o in others)
         (n,) = r.one(f"SELECT count(*) FROM keys_{dataset}_{role} WHERE k NOT IN ({union})")
         r.note(f"`{role}` keys found in no other {dataset} file ({', '.join(others)}): {_fmt(n)}")
 
 
 def compare_rows(r: Report, available: set[str], dataset: str, a: str, b: str, ignore: tuple[str, ...] = ()) -> None:
     """Compare rows for keys that appear exactly once in both files, column by column."""
-    va, vb = f"{dataset}_{a}, f{dataset}_{b}"
+    va, vb = f"{dataset}_{a}", f"{dataset}_{b}"
     if va not in available or vb not in available:
         return
     columns = [c for c in source_columns(r, va) if c in set(source_columns(r, vb)) and c != KEY]
@@ -251,7 +251,7 @@ def compare_rows(r: Report, available: set[str], dataset: str, a: str, b: str, i
              ),
              d AS (SELECT {diffs} FROM x JOIN y ON x.{KEY} = y.{KEY}),
              t AS (SELECT *, {total} AS n FROM d)
-        SELECT count(*), count_if(n = 0), count_if(n = 1), count_if(n BETWEEN 2 and 5), count_if(n > 5), {sums}
+        SELECT count(*), count_if(n = 0), count_if(n = 1), count_if(n BETWEEN 2 AND 5), count_if(n > 5), {sums}
         FROM t
         """
     )
@@ -270,8 +270,8 @@ def compare_rows(r: Report, available: set[str], dataset: str, a: str, b: str, i
 def whole_record(r: Report, available: set[str]) -> None:
     r.heading("4. Change rows compared with the same key elsewhere")
     r.note(
-        "Values are compared exactly, so a difference in spacing counts. If a change row carried only the changed "
-        "fields, the unchanged ones would be empty and show up as differences in neaerly every column."
+        "Values are compared exactly, so a difference in spacing counts. If a Change row carried only the changed "
+        "fields, the unchanged ones would be empty and show up as differences in nearly every column."
     )
     for a, b in (("change", "current"), ("change", "history"), ("add", "current"), ("current", "history")):
         compare_rows(r, available, "mdrfoi", a, b)
@@ -285,7 +285,7 @@ def whole_record(r: Report, available: set[str]) -> None:
             both, differ = r.one(
                 f"""
                 SELECT count(*), count_if(c.FOI_TEXT IS DISTINCT FROM o.FOI_TEXT)
-                FROM foitext_change c JOIN foitext_{other} o on c.{TEXT_KEY} = o.{TEXT_KEY}
+                FROM foitext_change c JOIN foitext_{other} o ON c.{TEXT_KEY} = o.{TEXT_KEY}
                 """
             )
             r.note(
@@ -295,12 +295,12 @@ def whole_record(r: Report, available: set[str]) -> None:
 
 def coverage(r: Report, available: set[str]) -> None:
     r.heading("5. Coverage between families")
-    mdrfoi_roles = [v for v in ("mdrfoi_history", "mdrfoi_currenet", "mdrfoi_add", "mdrfoi_change") if v in available]
+    mdrfoi_roles = [v for v in ("mdrfoi_history", "mdrfoi_current", "mdrfoi_add", "mdrfoi_change") if v in available]
     if not mdrfoi_roles:
         return
     r.con.execute(
         "CREATE TEMP TABLE mdrfoi_keys AS "
-        + " UNION ".join(f"SELECT DISTINCT {KEY} AS k from {v}" for v in mdrfoi_roles)
+        + " UNION ".join(f"SELECT DISTINCT {KEY} AS k FROM {v}" for v in mdrfoi_roles)
     )
     rows = []
     for dataset in ("device", "foitext"):
@@ -328,8 +328,8 @@ def coverage(r: Report, available: set[str]) -> None:
                 continue
             keys, missing = r.one(
                 f"""
-                WITH other as ({union})
-                SELECT count(DISTINCT {KEY}), count(DISTINCT {KEY}) FILTER (WHERE {KEY} NOT IN (SELECT k from other))
+                WITH other AS ({union})
+                SELECT count(DISTINCT {KEY}), count(DISTINCT {KEY}) FILTER (WHERE {KEY} NOT IN (SELECT k FROM other))
                 FROM {base}
                 """
             )
@@ -337,7 +337,7 @@ def coverage(r: Report, available: set[str]) -> None:
 
 
 def annual_assignment(r: Report, available: set[str]) -> None:
-    r.heading("6. Which data puts a record in an annual file")
+    r.heading("6. Which date puts a record in an annual file")
     if "device_annual" in available:
         rows = r.all(
             f"""
@@ -347,7 +347,7 @@ def annual_assignment(r: Report, available: set[str]) -> None:
             FROM device_annual GROUP BY 1 ORDER BY 1
             """
         )
-        r.table(["Device file year", "Rows", "% DATE_RECEIVED in that year", "Recieved from", "Received to"], rows)
+        r.table(["Device file year", "Rows", "% DATE_RECEIVED in that year", "Received from", "Received to"], rows)
         repeated, both_current = r.one(
             f"""
             WITH k AS (SELECT {KEY}, count(DISTINCT file_year) AS years FROM device_annual GROUP BY 1)
@@ -363,7 +363,7 @@ def annual_assignment(r: Report, available: set[str]) -> None:
             f"Report keys in more than one device annual file: {_fmt(repeated)}. Also in `device.zip`: {_fmt(both_current)}."
         )
 
-    if "foitext_annual" in available and {"mdrfoi_history", "mddrfoi_current"} & available:
+    if "foitext_annual" in available and {"mdrfoi_history", "mdrfoi_current"} & available:
         base = " UNION ALL ".join(
             f"SELECT {KEY}, DATE_RECEIVED, DATE_ADDED FROM {v}"
             for v in ("mdrfoi_history", "mdrfoi_current")
@@ -379,7 +379,7 @@ def annual_assignment(r: Report, available: set[str]) -> None:
             """
         )
         r.table(
-            ["foitext file year", "Reports matched", "%DATE_RECEIVED in that year", "%DATE_ADDED in that year"], rows
+            ["foitext file year", "Reports matched", "% DATE_RECEIVED in that year", "% DATE_ADDED in that year"], rows
         )
 
     if "mdrfoi_history" in available and "mdrfoi_current" in available:
@@ -398,8 +398,8 @@ def annual_assignment(r: Report, available: set[str]) -> None:
 def device_grain(r: Report, available: set[str]) -> None:
     r.heading("7. Device rows per report")
     rows = []
-    for role in ("current", "add", "changee"):
-        view = f"device__{role}"
+    for role in ("current", "add", "changes"):
+        view = f"device_{role}"
         if view not in available:
             continue
         columns = [c for c in source_columns(r, view) if c != "DEVICE_SEQUENCE_NO"]
@@ -410,7 +410,7 @@ def device_grain(r: Report, available: set[str]) -> None:
                 f"""
                 WITH k AS (SELECT {KEY}, count(*) AS n FROM {view} GROUP BY 1)
                 SELECT count_if(n = 1), count_if(n = 2), count_if(n > 2), max(n),
-                       (SELECT count(*) - count(DISTINCT has({quoted})) FROM {view})
+                       (SELECT count(*) - count(DISTINCT hash({quoted})) FROM {view})
                 FROM k
                 """
             )
@@ -422,7 +422,7 @@ def device_grain(r: Report, available: set[str]) -> None:
             "2 rows",
             "3 or more",
             "Most rows",
-            "Duplicate rows ignoring DEVICE_SEQUENCE_N0",
+            "Duplicate rows ignoring DEVICE_SEQUENCE_NO",
         ],
         rows,
     )
@@ -434,7 +434,7 @@ def device_grain(r: Report, available: set[str]) -> None:
         both, same = r.one(
             f"""
             WITH x AS (SELECT * FROM {va} WHERE {KEY} IN (SELECT {KEY} FROM {va} GROUP BY 1 HAVING count(*) = 1)),
-                 y AS (SELECT * FROM {vb} WHERE {KEY} IN (SEELCT {KEY} FROM {vb} GROUP BY 1 HAVING count(*) = 1))
+                 y AS (SELECT * FROM {vb} WHERE {KEY} IN (SELECT {KEY} FROM {vb} GROUP BY 1 HAVING count(*) = 1))
             SELECT count(*), count_if(x.DEVICE_SEQUENCE_NO = y.DEVICE_SEQUENCE_NO)
             FROM x JOIN y ON x.{KEY} = y.{KEY}
             """
@@ -471,7 +471,7 @@ def quarantined(r: Report, project_root: Path, available: set[str]) -> None:
     ]
     columns = ", ".join(f'(k IN ({sql}))::INT AS "{v}"' for v, sql in checks)
     rows = r.all(f"SELECT line, reason, {columns} FROM q ORDER BY line")
-    r.note("1 means the report key appears in that file. For mdrfoi_history, that woudl be a second, well-formed row.")
+    r.note("1 means the report key appears in that file. For mdrfoi_history, that would be a second, well-formed row.")
     r.table(["Line", "Reason"] + [v for v, _ in checks], rows)
 
 
@@ -494,7 +494,7 @@ def main() -> int:
     found = {
         d: sorted(k if k != "annual" else f"annual ({len(v)})" for k, v in roles.items()) for d, roles in files.items()
     }
-    r.note("Files used (latest parsed version of each): " + "; ".join(f"{d}: {' '.join(f)}" for d, f in found.items()))
+    r.note("Files used (latest parsed version of each): " + "; ".join(f"{d}: {', '.join(f)}" for d, f in found.items()))
 
     sections = [
         lambda: inventory(r, available),
