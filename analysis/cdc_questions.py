@@ -127,7 +127,7 @@ def create_views(r: Report, files: dict[str, dict]) -> None:
             )
         if "annual" in roles:
             parts = [
-                f"SELECT {year} AS file_year, * FROM read_parquet('{path.as_posix()}', hive-partitioning = false)"
+                f"SELECT {year} AS file_year, * FROM read_parquet('{path.as_posix()}', hive_partitioning = false)"
                 for year, path in sorted(roles["annual"].items())
             ]
             # Device annual files have three different headers; union by name fills missing columns with null.
@@ -139,7 +139,7 @@ def source_columns(r: Report, view: str) -> list[str]:
 
 
 def views(r: Report) -> set[str]:
-    return {row[0] for row in r.all("SELECT view_name FROM duckdb_view() WHERE not internal")}
+    return {row[0] for row in r.all("SELECT view_name FROM duckdb_views() WHERE not internal")}
 
 
 def inventory(r: Report, available: set[str]) -> None:
