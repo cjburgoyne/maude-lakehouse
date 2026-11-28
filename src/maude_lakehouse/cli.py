@@ -2,11 +2,13 @@
 
 import argparse
 import json
+import sys
 from pathlib import Path
 from zipfile import BadZipFile
 
 import httpx
 
+from maude_lakehouse.bronze.parse import parse_versions
 from maude_lakehouse.ingestion.download import check_file, download_file, make_client
 from maude_lakehouse.ingestion.landing import land_file
 from maude_lakehouse.profiling.source_profile import profile_zip, write_reports
@@ -50,6 +52,14 @@ def build_parser() -> argparse.ArgumentParser:
         "--project-root", type=Path, default=Path.cwd(), help="Project root (default: current folder)"
     )
 
+    parse = commands.add_parser(
+        "parse", help="Parse landed versions into bronze Parquet with quarantine and lineage (ADR 0003)"
+    )
+    parse.add_argument("version_ids", nargs="*", type=int, help="Source version ids from the manifest")
+    parse.add_argument("--pending", action="store_true", help="Parse every version not yet parsed")
+    parse.add_argument("--dataset", help="Only versions of this dataset, e.g. device")
+    parse.add_argument("--project-root", type=Path, default=Path.cwd(), help="Project root (default: current folder)")
+
     return parser
 
 
@@ -69,6 +79,9 @@ def main(argv: list[str] | None = None) -> int:
 
     elif args.command == "download":
         return run_downloads(args)
+
+    elif args.command == "parse":
+        return run_parse(args)
 
     return 0
 
@@ -96,6 +109,28 @@ def run_downloads(args: argparse.Namespace) -> int:
 
     print(json.dumps(results, indent=2))
     return 1 if any(r["status"] == "error" for r in results) else 0
+
+
+def run_parse(args: argparse.Namespace) -> int:
+    """Parse the selected versions. Exit code 1 if any version failed or nothing was selected."""
+    if not args.version_ids and not args.pending:
+        print("Give version ids to parse, or --pending for every version not yet parsed.", file=sys.stderr)
+        return 2
+
+    try:
+        results = parse_versions(
+            args.project_root,
+            version_ids=args.version_ids,
+            dataset_name=args.dataset,
+            pending_only=args.pending,
+            progress=True,
+        )
+    except ValueError as error:
+        print(str(error), file=sys.stderr)
+        return 2
+
+    print(json.dumps(results, indent=2))
+    return 1 if any(r["status"] == "failed" for r in results) else 0
 
 
 if __name__ == "__main__":

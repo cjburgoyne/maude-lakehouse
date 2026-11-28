@@ -5,7 +5,8 @@ A lakehouse for the FDA's MAUDE medical device adverse event data: raw public fi
 into a source-preserving bronze layer, and processed into typed silver tables and targeted gold models.
 
 **Status:** early. Downloading with change detection, file landing (checksums, content-addressed storage,
-manifest), and source profiling are in place. Next: profiling every file family, then the bronze parser.
+manifest), source profiling, and the bronze parser are in place. Next: profiling the remaining file families,
+then the silver layer.
 
 ## Why
 
@@ -56,7 +57,10 @@ gold        targeted dimensional models
 - `src/maude_lakehouse/profiling/source_profile.py`: profiles source zips (encoding, line endings, records
   split across lines, field counts, column shapes, header changes); its results settled the bronze design in
   [ADR 0003](docs/adr/0003-bronze-layer.md).
-- `src/maude_lakehouse/cli.py`: the `maude-lakehouse` command, with `download`, `land`, and `profile`
+- `src/maude_lakehouse/bronze/`: parses each landed version into `data.parquet` (every column a string, plus
+  lineage) and `quarantine.parquet` (malformed records with their raw bytes), checks that every record and line
+  is accounted for, and records headers and counts in the manifest ([ADR 0003](docs/adr/0003-bronze-layer.md)).
+- `src/maude_lakehouse/cli.py`: the `maude-lakehouse` command, with `download`, `land`, `profile`, and `parse`
   subcommands.
 
 ## Getting started
@@ -68,16 +72,19 @@ uv sync
 uv run pytest
 ```
 
-Check whether FDA files have changed, download and land them, then profile what was landed:
+Check whether FDA files have changed, download and land them, profile what was landed, and parse it into
+bronze:
 
 ```bash
 uv run maude-lakehouse download deviceadd.zip mdrfoiadd.zip --check-only
 uv run maude-lakehouse download deviceadd.zip mdrfoiadd.zip
 uv run maude-lakehouse profile data/raw/device/sha256-*.zip
+uv run maude-lakehouse parse --pending
 ```
 
-Downloads land in `data/raw/<dataset>/`, the manifest is `metadata/ingestion.db`, and profile reports are
-written to `metadata/profiles/`. Git ignores all three.
+Downloads land in `data/raw/<dataset>/`, bronze output goes to `data/bronze/<dataset>/version_id=<id>/`, the
+manifest is `metadata/ingestion.db`, and profile reports are written to `metadata/profiles/`. Git ignores all of
+them. `parse` also takes version ids (to reparse, which replaces that version's output) and `--dataset`.
 
 Design decisions are recorded in [`docs/adr/`](docs/adr/); conventions are in
 [`CONTRIBUTING.md`](CONTRIBUTING.md).
@@ -92,7 +99,7 @@ Design decisions are recorded in [`docs/adr/`](docs/adr/); conventions are in
 
 1. Spike: download and profile each file family; document what's actually in the files (`device`,
    `mdrfoi`, and `foitext` profiled, results in ADR 0003; patient and problem-code files next)
-2. Bronze layer with quarantine and lineage
+2. Bronze layer with quarantine and lineage (parser built; first full run on the FDA files next)
 3. Silver layer with idempotent monthly Add/Change merges
 4. Gold models with dbt tests
 5. Harold, an optional AI layer, comes later

@@ -1,4 +1,4 @@
-""" "Tests for maude_lakehouse.bronze.reader.
+"""Tests for maude_lakehouse.bronze.reader.
 
 Inputs are byte strings read through io.BytesIO, which splits lines the same way iterating an open zip member
 does. The cases come from profiling the FDA files (ADR 0003).
@@ -23,7 +23,7 @@ def parse(data: bytes):
     return header, list(records)
 
 
-def test_clean_files():
+def test_clean_file():
     header, records = parse(b"A|B|C\r\n1|x|y\r\n2|p|q\r\n")
 
     assert header == ["A", "B", "C"]
