@@ -8,13 +8,13 @@ Prints a Markdown report of counts, date ranges, and column names only: no narra
 report keys, so the output can be shared. DuckDB is not a project dependency; `--with duckdb` adds it for this
 run only.
 
-Questions:
+CDC Questions:
  1. Are Add/Change files for one month or cumulative?
  2. Does a Change row replace the whole record or only changed fields?
- 3. How are inserts told apart for updates? Do Change rows reference keys missing elsewhere?
+ 3. How are inserts told apart from updates? Do Change rows reference keys missing elsewhere?
  4. Which date assigns a record to an annual file? Do the files cover each other, with no gaps at year ends?
  5. How many device rows per report, and what identifies a device within a report?
- 6. Are the 3 quarantined mdrfoi records prsent, well formed, in another file?
+ 6. Are the 3 quarantined mdrfoi records present, well formed, in another file?
 """
 
 import argparse
@@ -245,9 +245,9 @@ def compare_rows(r: Report, available: set[str], dataset: str, a: str, b: str, i
         f"""
         WITH x AS (SELECT * FROM {va} WHERE {KEY} IN (SELECT {KEY} FROM {va} GROUP BY 1 HAVING count(*) = 1)),
              y AS (
-                SELECT * FROM {vb}
-                WHERE {KEY} IN (SELECT {KEY} FROM {vb} GROUP BY 1 HAVING count(*) = 1)
-                  AND {KEY} IN (SELECT {KEY} FROM x)
+                 SELECT * FROM {vb}
+                 WHERE {KEY} IN (SELECT {KEY} FROM {vb} GROUP BY 1 HAVING count(*) = 1)
+                   AND {KEY} IN (SELECT {KEY} FROM x)
              ),
              d AS (SELECT {diffs} FROM x JOIN y ON x.{KEY} = y.{KEY}),
              t AS (SELECT *, {total} AS n FROM d)
