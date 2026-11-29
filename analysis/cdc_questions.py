@@ -8,7 +8,7 @@ Prints a Markdown report of counts, date ranges, and column names only: no narra
 report keys, so the output can be shared. DuckDB is not a project dependency; `--with duckdb` adds it for this
 run only.
 
-Questions (PROJECT_PLAN.md, "CDC Questions"):
+Questions:
  1. Are Add/Change files for one month or cumulative?
  2. Does a Change row replace the whole record or only changed fields?
  3. How are inserts told apart for updates? Do Change rows reference keys missing elsewhere?
@@ -398,7 +398,7 @@ def annual_assignment(r: Report, available: set[str]) -> None:
 def device_grain(r: Report, available: set[str]) -> None:
     r.heading("7. Device rows per report")
     rows = []
-    for role in ("current", "add", "changes"):
+    for role in ("current", "add", "change"):
         view = f"device_{role}"
         if view not in available:
             continue
