@@ -150,7 +150,7 @@ def test_new_header_is_flagged_against_other_versions(project_root):
         (None, {"a.txt": b"A\r\n", "b.txt": b"A\r\n"}, "found 2"),
     ],
 )
-def test_unparseable_version_fails_without_output(project_root, content, members, message):
+def test_unparsable_version_fails_without_output(project_root, content, members, message):
     version_id = land(project_root, content, **(members or {}))
 
     result = parse_version(project_root, version_id)
