@@ -22,6 +22,9 @@ maude-lakehouse = "maude_lakehouse.cli:main"
 requires = ["uv_build>=0.13.7,<0.14.0"]
 build-backend = "uv_build"
 
+[tool.typos.default.extend-words]
+caf = "caf"   # from b"caf\xe9" in the tests
+
 [tool.ruff]
 line-length = 120
 extend-exclude = ["*.ipynb"]
