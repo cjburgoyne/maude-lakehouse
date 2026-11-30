@@ -157,3 +157,20 @@ def test_tampered_existing_artifact_raises(source_zip, project_root):
 
     with pytest.raises(ValueError, match="failed checksum"):
         land_file(source_zip, "device", project_root)
+
+
+def test_record_parse_rejects_unknown_status(source_zip, project_root):
+    from maude_lakehouse.ingestion import manifest
+
+    version_id = land_file(source_zip, "device", project_root)["version_id"]
+    with pytest.raises(ValueError, match="Unknown parse status"):
+        manifest.record_parse(
+            project_root / "metadata" / "ingestion.db",
+            version_id=version_id,
+            member=None,
+            header=None,
+            parser_version="1",
+            started_at="2026-01-01T00:00:00+00:00",
+            finished_at="2026-01-01T00:00:01+00:00",
+            status="pending",
+        )

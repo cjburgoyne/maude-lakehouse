@@ -56,7 +56,9 @@ def build_parser() -> argparse.ArgumentParser:
         "parse", help="Parse landed versions into bronze Parquet with quarantine and lineage (ADR 0003)"
     )
     parse.add_argument("version_ids", nargs="*", type=int, help="Source version ids from the manifest")
-    parse.add_argument("--pending", action="store_true", help="Parse every version not yet parsed")
+    parse.add_argument(
+        "--pending", action="store_true", help="Parse every version not yet parsed successfully (new or failed)"
+    )
     parse.add_argument("--dataset", help="Only versions of this dataset, e.g. device")
     parse.add_argument("--project-root", type=Path, default=Path.cwd(), help="Project root (default: current folder)")
 
@@ -65,24 +67,31 @@ def build_parser() -> argparse.ArgumentParser:
 
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
+    commands = {"land": run_land, "profile": run_profile, "download": run_downloads, "parse": run_parse}
+    return commands[args.command](args)
 
-    if args.command == "land":
+
+def run_land(args: argparse.Namespace) -> int:
+    try:
         result = land_file(args.source, args.dataset, args.project_root, args.source_url)
-        print(json.dumps(result, indent=2))
+    except (OSError, ValueError, BadZipFile) as error:  # FileNotFoundError is an OSError
+        print(f"land failed: {error}", file=sys.stderr)
+        return 1
+    print(json.dumps(result, indent=2))
+    return 0
 
-    elif args.command == "profile":
+
+def run_profile(args: argparse.Namespace) -> int:
+    try:
         profiles = [
             profile_zip(source, max_records=args.max_records, include_samples=args.samples, progress=True)
             for source in args.sources
         ]
-        print(json.dumps(write_reports(profiles, args.out_dir), indent=2))
-
-    elif args.command == "download":
-        return run_downloads(args)
-
-    elif args.command == "parse":
-        return run_parse(args)
-
+        paths = write_reports(profiles, args.out_dir)
+    except (OSError, ValueError, BadZipFile) as error:
+        print(f"profile failed: {error}", file=sys.stderr)
+        return 1
+    print(json.dumps(paths, indent=2))
     return 0
 
 

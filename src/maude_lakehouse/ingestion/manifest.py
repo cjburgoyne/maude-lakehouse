@@ -204,7 +204,10 @@ def find_versions(
     dataset_name: str | None = None,
     pending_only: bool = False,
 ) -> list[dict]:
-    """Return source versions, oldest first, filtered by id, dataset, and processing status."""
+    """Return source versions, oldest first, filtered by id, dataset.
+
+    With pending_only, return only versions not yet parsed successfully: never parsed, or last parse failed.
+    """
     if not db_path.exists():
         return []
 
@@ -218,7 +221,7 @@ def find_versions(
         conditions.append("dataset_name = ?")
         params.append(dataset_name)
     if pending_only:
-        conditions.append("processing_status = 'pending'")
+        conditions.append("processing_status != 'parsed'")
     where = f"WHERE {' AND '.join(conditions)}" if conditions else ""
 
     with connect(db_path) as conn:
@@ -249,6 +252,8 @@ def record_parse(
     the version's processing_status. new_header is true when no other version of the dataset has the same
     columns in the same order; it is None when the parse failed before reading a header.
     """
+    if status not in ("parsed", "failed"):
+        raise ValueError(f"Unknown parse status: {status!r}")
     initialize(db_path)
 
     with connect(db_path) as conn:
