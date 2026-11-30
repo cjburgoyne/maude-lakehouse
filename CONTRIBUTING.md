@@ -34,10 +34,14 @@ CI installs with `uv sync --locked`, so commit `uv.lock` whenever `pyproject.tom
 Starting with `v0.1.0` at the end of the spike, each milestone is tagged (`v0.1.0`, `v0.2.0`, ...) with a
 changelog entry.
 
-## Notebooks
+## Notebooks and analysis
 
-Exploration only, in `notebooks/`, with outputs stripped before committing (for example
+Notebooks are for exploration only, in `notebooks/` (none yet), with outputs stripped before committing (for example
 `uvx nbstripout notebooks/*.ipynb`). Logic that works moves into the package with tests.
+
+Scripts in `analysis/` answer design questions by querying bronze, for example
+`uv run --with duckdb python analysis/cdc_questions.py`. Their output is aggregates only (counts, date ranges,
+column names), never row values, so it can be shared.
 
 ## Decisions
 

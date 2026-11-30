@@ -1,14 +1,16 @@
 # ADR 0002: Where the landing manifest lives
 
 - Status: Proposed
-- Date: 2026-11-23 (context updated 2026-11-26)
+- Date: 2026-11-23 (context updated 2026-11-26 and 2026-11-29)
 
 ## Context
 
 The landing step records every source file in a manifest: one row per unique content
 (`source_file_versions`) and one row per time a file is seen (`source_file_observations`). The downloader adds
-a third table, `source_file_checks`, with one row per check of an FDA URL (ADR 0004). Today the manifest is a
-SQLite file in `metadata/ingestion.db`, next to the raw files.
+a third table, `source_file_checks`, with one row per check of an FDA URL (ADR 0004). The bronze parser adds
+`source_file_headers` and `bronze_parses` and sets `processing_status` (ADR 0003); it runs where landing runs, so
+the SQLite file still has a single writer. Today, the manifest is a SQLite file in `metadata/ingestion.db`, next
+to the raw files.
 
 Processing into silver and gold will run on Databricks Free Edition. Free Edition restricts outbound internet
 access to a limited set of trusted domains, so downloading from the FDA has to happen outside the workspace (a
