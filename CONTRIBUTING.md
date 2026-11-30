@@ -36,7 +36,7 @@ changelog entry.
 
 ## Notebooks and analysis
 
-Exploration only, in `notebooks/` (none yet), with outputs stripped before committing (for example
+Notebooks are for exploration only, in `notebooks/` (none yet), with outputs stripped before committing (for example
 `uvx nbstripout notebooks/*.ipynb`). Logic that works moves into the package with tests.
 
 Scripts in `analysis/` answer design questions by querying bronze, for example

@@ -62,7 +62,7 @@ The decision is unchanged. Two subcommands and their modules have been added sin
 The decision is unchanged. Since the last update:
 
 - `parse` (`bronze/reader.py`, `bronze/writer.py`, `bronze/parse.py`): parses landed versions into bronze Parquet
-  (ADR 0003). The bronze code lives in `bronze/`, not in the `parsing/` folder shown in the tree above. The manifest
+  (ADR 0003). The bronze code lives in `bronze/`, not the `parsing/` folder shown in the tree above. The manifest
   now has five tables; `source_file_headers` and `bronze_parses` were added.
 - `analysis/`: scripts that query bronze to answer design questions, such as `cdc_questions.py` (ADR 0005). They
   aren't part of the pipeline or the package, which is the case the `scripts/` alternative above allows for.
