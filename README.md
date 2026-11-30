@@ -102,7 +102,7 @@ uv run maude-lakehouse download foitextthru1995.zip --check-only
 ```
 
 - `download` lands the zip under `data/raw/foitext/` with SHA-256 `8ed81da25b32c2e3...`.
-- 'parse` reports 27,401 lines read, 27,400 bronze rows, and 0 quarantined: every line is
+- `parse` reports 27,401 lines read, 27,400 bronze rows, and 0 quarantined: every line is
   accounted for (the extra line is the header).
 - The second `download --check-only` reports `unchanged`, because the server's `Last-Modified`, size, and ETag
   match the first download, so nothing is fetched again.
