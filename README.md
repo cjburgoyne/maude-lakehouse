@@ -5,8 +5,8 @@ A lakehouse for the FDA's MAUDE medical device adverse event data: raw public fi
 into a source-preserving bronze layer, and processed into typed silver tables and targeted gold models.
 
 **Status:** early. Downloading with change detection, file landing (checksums, content-addressed storage,
-manifest), source profiling, and the bronze parser are in place. Next: profiling the remaining file families,
-then the silver layer.
+manifest), source profiling, and the bronze parser are in place, and have been run on 89 million records
+([spike report](docs/spike-report.md)). Next: the silver layer.
 
 ## Why
 
@@ -97,10 +97,11 @@ Design decisions are recorded in [`docs/adr/`](docs/adr/); conventions are in
 
 ## Roadmap
 
-1. Spike: download and profile each file family; document what's actually in the files (`device`,
-   `mdrfoi`, and `foitext` profiled, results in ADR 0003; patient and problem-code files next)
-2. Bronze layer with quarantine and lineage (parser built; first full run on the FDA files next)
-3. Silver layer with idempotent monthly Add/Change merges
+1. Spike: download and profile the core file families; document what's actually in the files (done:
+   [spike report](docs/spike-report.md))
+2. Bronze layer with quarantine and lineage (done for `mdrfoi`, `device`, and `foitext`)
+3. Silver layer with idempotent monthly Add/Change merges ([ADR 0005](docs/adr/0005-silver-add-change.md),
+   proposed), plus patient and problem-code files
 4. Gold models with dbt tests
 5. Harold, an optional AI layer, comes later
 
