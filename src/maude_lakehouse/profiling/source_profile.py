@@ -387,9 +387,8 @@ def render_markdown(profiles: list[dict]) -> str:
     else:
         lines += ["| File | Added | Removed | Reordered |", "|---|---|---|---|"]
         for d in differences:
-            lines.append(
-                f"| {d['file']} | {', '.join(d['added'])} | {', '.join(d['removed'])} | {'yes' if d['reordered'] else ''} |"
-            )
+            reordered = "yes" if d["reordered"] else ""
+            lines.append(f"| {d['file']} | {', '.join(d['added'])} | {', '.join(d['removed'])} | {reordered} |")
     lines.append("")
     return "\n".join(lines)
 

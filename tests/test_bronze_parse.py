@@ -142,7 +142,7 @@ def test_new_header_is_flagged_against_other_versions(project_root):
 
 
 @pytest.mark.parametrize(
-    "content, members, message",
+    ("content", "members", "message"),
     [
         (b"A|B\n1|x\n", None, "CRLF"),
         (b"A|B|A\r\n1|2|3\r\n", None, "duplicate"),
