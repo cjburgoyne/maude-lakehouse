@@ -10,8 +10,8 @@ If either check fails, the file can't be parsed, or anything else goes wrong, th
 the error, no new output is written, and any output from an earlier successful parse is left in place. A failed
 version stays eligible for `parse --pending`.
 
-PARSER_VERSION goes into every bronze row (`_parser_version`) and every  bronze_parses row. Bump it whenever a
-change could alter bronze output fro the same source files, so lineage shows which rules produced a row.
+PARSER_VERSION goes into every bronze row (`_parser_version`) and every bronze_parses row. Bump it whenever a
+change could alter bronze output for the same source files, so lineage shows which rules produced a row.
 """
 
 import datetime

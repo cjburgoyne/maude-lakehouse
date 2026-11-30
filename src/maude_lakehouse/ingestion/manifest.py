@@ -204,7 +204,7 @@ def find_versions(
     dataset_name: str | None = None,
     pending_only: bool = False,
 ) -> list[dict]:
-    """Return source versions, oldest first, filtered by id, dataset.
+    """Return source versions, oldest first, filtered by id and dataset.
 
     With pending_only, return only versions not yet parsed successfully: never parsed, or last parse failed.
     """

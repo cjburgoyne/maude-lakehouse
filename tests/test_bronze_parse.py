@@ -231,12 +231,12 @@ def test_parse_progress_bar_goes_to_stderr(project_root, capsys, monkeypatch):
 def test_failed_swap_puts_earlier_output_back(project_root, monkeypatch):
     version_id = land(project_root, CLEAN)
     good = parse_version(project_root, version_id)
-    orginal_rename = Path.rename
+    original_rename = Path.rename
 
     def rename(self, target):
         if self.name.endswith(".tmp"):  # the new output moving into place
             raise PermissionError("simulated lock on the output folder")
-        return orginal_rename(self, target)
+        return original_rename(self, target)
 
     monkeypatch.setattr(Path, "rename", rename)
     result = parse_version(project_root, version_id)
@@ -262,7 +262,7 @@ def test_unexpected_error_fails_only_that_version(project_root, monkeypatch):
 
     assert [(r["version_id"], r["status"]) for r in results] == [(first, "failed"), (second, "parsed")]
     assert results[0]["error"] == "RuntimeError: simulated bug"
-    assert not (project_root / "data" / "bronzefoitext" / f"version_id={first}").exists()
+    assert not (project_root / "data" / "bronze" / "foitext" / f"version_id={first}").exists()
 
 
 def test_pending_includes_failed_versions(project_root, monkeypatch):
