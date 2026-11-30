@@ -9,6 +9,7 @@ manifest), source profiling, and the bronze parser are in place, and have been r
 ([spike report](docs/spike-report.md)). Next: the silver layer.
 
 ## What this demonstrates
+
 - **Every record accounted for:** 89.2 million records from 42 FDA files parsed into bronze. Record and line
   counts reconcile for every file; 3 malformed records went to quarantine with their raw bytes, and none were
   dropped ([spike report](docs/spike-report.md)).
@@ -17,8 +18,8 @@ manifest), source profiling, and the bronze parser are in place, and have been r
   ([ADR 0003](docs/adr/0003-bronze-layer.md)).
 - **Change data capture from evidence:** the monthly Add and Change files were analyzed in bronze before the
   silver merge was designed ([analysis](analysis/cdc_questions.py), [ADR 0005](docs/adr/0005-silver-add-change.md)).
-- **Engineering hypiene:** a pytest suite run in CI on Linux and Windows, lint, format, and spell-check hooks, a
-  protected `main` with pull requests, and an ADR for each design decision
+- **Engineering hygiene:** a pytest suite run in CI on Linux and Windows, lint, format, and spell-check hooks, a
+  protected `main` with pull requests, and an ADR for each design decision.
 
 
 ## Why
