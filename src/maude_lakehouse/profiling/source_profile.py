@@ -1,8 +1,8 @@
-"""Profile MAUDE source zips before building the bronze parser.
+"""Profile MAUDE source zips: encoding, line endings, split records, field counts, and column shapes.
 
-Answers the open questions in ADR 0003: which encoding the files use, how lines end, whether records split across
-lines can be rejoined, which records have extra delimiters, what each column looks like, and how fast a
-line-by-line Python reader is. Zip members are read as bytes, one line at a time, so memory stays flat.
+The profiles answered the open questions in ADR 0003: which encoding the files use, how lines end, whether
+records split across lines can be rejoined, which records have extra delimiters, what each column looks like, and
+how fast a line-by-line Python reader is. Zip members are read as bytes, one line at a time, so memory stays flat.
 
 Sample values and raw lines can contain manufacturer names and narrative text. They are collected only when
 include_samples=True, and reports that contain them must not be committed.
