@@ -8,6 +8,19 @@ into a source-preserving bronze layer, and processed into typed silver tables an
 manifest), source profiling, and the bronze parser are in place, and have been run on 89 million records
 ([spike report](docs/spike-report.md)). Next: the silver layer.
 
+## What this demonstrates
+
+- **Every record accounted for:** 89.2 million records from 42 FDA files parsed into bronze. Record and line
+  counts reconcile for every file; 3 malformed records went to quarantine with their raw bytes, and none were
+  dropped ([spike report](docs/spike-report.md)).
+- **Profiling before parsing:** the files' quirks (records end at CRLF, encodings mixed line by line, device
+  columns that change when FDA rebuilds a file) were measured first and informed the parser design
+  ([ADR 0003](docs/adr/0003-bronze-layer.md)).
+- **Change data capture from evidence:** the monthly Add and Change files were analyzed in bronze before the
+  silver merge was designed ([analysis](analysis/cdc_questions.py), [ADR 0005](docs/adr/0005-silver-add-change.md)).
+- **Engineering hygiene:** a pytest suite run in CI on Linux and Windows, lint, format, and spell-check hooks, a
+  protected `main` with pull requests, and an ADR for each design decision.
+
 ## Why
 
 MAUDE (Manufacturer and User Facility Device Experience) is the FDA's public database of medical device adverse
@@ -17,14 +30,15 @@ event reports. It is a realistic data engineering problem:
 - Historical files split differently by file family (cumulative files for some, one file per year for others)
 - Monthly "Add" and "Change" files that both update existing reports and add new child records, so loading
   them correctly is a change data capture problem, not an append
-- Free-text manufacturer and brand names that need entity resolution
 
 ## Data source
 
 [FDA MAUDE data files](https://www.fda.gov/medical-devices/medical-device-reporting-mdr-how-report-medical-device-problems/mdr-data-files),
 updated monthly. FDA data is in the public domain. No data is stored in this repository.
 
-## Architecture (planned)
+## Architecture
+
+Built: download, raw, and bronze. Planned: upload to Databricks, silver, and gold.
 
 ```
 FDA file server
@@ -62,6 +76,10 @@ gold        targeted dimensional models
   is accounted for, and records headers and counts in the manifest ([ADR 0003](docs/adr/0003-bronze-layer.md)).
 - `src/maude_lakehouse/cli.py`: the `maude-lakehouse` command, with `download`, `land`, `profile`, and `parse`
   subcommands.
+- `analysis/cdc_questions.py`: answers the change data capture questions by querying bronze with DuckDB; prints
+  aggregates only.
+- `docs/`: the [spike report](docs/spike-report.md) and [ADRs](docs/adr/); release notes are in
+  [`CHANGELOG.md`](CHANGELOG.md).
 
 ## Getting started
 
@@ -103,7 +121,6 @@ Design decisions are recorded in [`docs/adr/`](docs/adr/); conventions are in
 3. Silver layer with idempotent monthly Add/Change merges ([ADR 0005](docs/adr/0005-silver-add-change.md),
    proposed), plus patient and problem-code files
 4. Gold models with dbt tests
-5. Harold, an optional AI layer, comes later
 
 ## License
 

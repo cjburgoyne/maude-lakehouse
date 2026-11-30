@@ -1,6 +1,6 @@
 # Contributing
 
-This is a personal portfolio project. These conventions keep the history readable.
+This is a personal project. These conventions keep the history readable.
 
 ## Environment
 
