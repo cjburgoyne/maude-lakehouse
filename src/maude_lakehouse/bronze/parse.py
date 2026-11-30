@@ -6,14 +6,17 @@ data.parquet or quarantine.parquet, and check that nothing was lost:
     records read = bronze rows + quarantine rows
     lines read   = 1 (header) + lines spanned by all records
 
-If either check fails, or the file can't be parsed at all, the version is marked failed and no new output is
-written; any output from an earlier successful parse is left in place.
+If either check fails, the file can't be parsed, or anything else goes wrong, the version is marked failed with
+the error, no new output is written, and any output from an earlier successful parse is left in place. A failed
+version stays eligible for `parse --pending`.
+
+PARSER_VERSION goes into every bronze row (`_parser_version`) and every bronze_parses row. Bump it whenever a
+change could alter bronze output for the same source files, so lineage shows which rules produced a row.
 """
 
 import datetime
 from collections.abc import Iterator
 from dataclasses import dataclass
-from importlib.metadata import version
 from pathlib import Path
 from typing import IO
 from zipfile import BadZipFile, ZipFile
@@ -24,6 +27,7 @@ from maude_lakehouse.bronze.reader import FormatError, read_records
 from maude_lakehouse.bronze.writer import BronzeWriter
 from maude_lakehouse.ingestion import manifest
 
+PARSER_VERSION = "1"
 PROGRESS_EVERY = 10_000  # lines between progress bar updates
 
 
@@ -46,7 +50,7 @@ def parse_version(project_root: Path, version_id: int, *, progress: bool = False
         raise ValueError(f"No source version with id {version_id}")
     source = versions[0]
 
-    parser_version = version("maude-lakehouse")
+    parser_version = PARSER_VERSION
     started_at = _now()
     member = header = None
     counts: dict = {}
@@ -92,6 +96,8 @@ def parse_version(project_root: Path, version_id: int, *, progress: bool = False
 
     except (FormatError, ParseError, BadZipFile, OSError) as exc:
         error = str(exc)
+    except Exception as exc:  # noqa: BLE001 - anything unexpected still fails only this version, not the batch
+        error = f"{type(exc).__name__}: {exc}"
 
     status = "failed" if error else "parsed"
     recorded = manifest.record_parse(

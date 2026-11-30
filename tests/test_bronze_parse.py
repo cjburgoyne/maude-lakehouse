@@ -226,3 +226,64 @@ def test_parse_progress_bar_goes_to_stderr(project_root, capsys, monkeypatch):
 
     assert result["status"] == "parsed"
     assert "foitextadd.txt" in capsys.readouterr().err
+
+
+def test_failed_swap_puts_earlier_output_back(project_root, monkeypatch):
+    version_id = land(project_root, CLEAN)
+    good = parse_version(project_root, version_id)
+    original_rename = Path.rename
+
+    def rename(self, target):
+        if self.name.endswith(".tmp"):  # the new output moving into place
+            raise PermissionError("simulated lock on the output folder")
+        return original_rename(self, target)
+
+    monkeypatch.setattr(Path, "rename", rename)
+    result = parse_version(project_root, version_id)
+
+    assert result["status"] == "failed"
+    assert "simulated lock" in result["error"]
+    assert output(project_root, good, "data.parquet").num_rows == 3
+    assert [p.name for p in (project_root / good["output"]).parent.iterdir()] == [f"version_id={version_id}"]
+
+
+def test_unexpected_error_fails_only_that_version(project_root, monkeypatch):
+    first = land(project_root, CLEAN)
+    second = land(project_root, b"A|B\r\n1|x\r\n", name="foitextchange.zip")
+    original_add = writer.BronzeWriter.add
+
+    def add(self, record):
+        if self._constants["version_id"] == first:
+            raise RuntimeError("simulated bug")
+        original_add(self, record)
+
+    monkeypatch.setattr(writer.BronzeWriter, "add", add)
+    results = parse_versions(project_root, pending_only=True)
+
+    assert [(r["version_id"], r["status"]) for r in results] == [(first, "failed"), (second, "parsed")]
+    assert results[0]["error"] == "RuntimeError: simulated bug"
+    assert not (project_root / "data" / "bronze" / "foitext" / f"version_id={first}").exists()
+
+
+def test_pending_includes_failed_versions(project_root, monkeypatch):
+    version_id = land(project_root, CLEAN)
+
+    def broken(counts, lines_spanned):
+        raise parse.ParseError("Record count mismatch: simulated")
+
+    monkeypatch.setattr(parse, "_reconcile", broken)
+    assert parse_versions(project_root, pending_only=True)[0]["status"] == "failed"
+
+    monkeypatch.undo()
+    retried = parse_versions(project_root, pending_only=True)
+
+    assert [(r["version_id"], r["status"]) for r in retried] == [(version_id, "parsed")]
+    assert parse_versions(project_root, pending_only=True) == []
+
+
+def test_parser_version_is_recorded_in_lineage_and_manifest(project_root):
+    result = parse_version(project_root, land(project_root, CLEAN))
+
+    data = output(project_root, result, "data.parquet").to_pylist()
+    assert {r["_parser_version"] for r in data} == {parse.PARSER_VERSION}
+    assert rows(project_root, "bronze_parses")[0]["parser_version"] == parse.PARSER_VERSION

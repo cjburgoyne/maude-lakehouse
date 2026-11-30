@@ -4,9 +4,11 @@ Rows are buffered and written in batches, so memory stays flat. A batch is flush
 rows or BATCH_BYTES bytes of record text, whichever comes first; the byte limit matters for narrative files,
 where a single value can be about 10 MB. Each flush becomes one Parquet row group.
 
-Both files are written to a temporary folder next to the final one. commit() then swaps the folder into place, so
-readers see either the old output or the new, never a partial file. If the writer is closed without commit(),
-the temporary folder is removed and any earlier output is left as it was.
+Both files are written to a temporary folder next to the final one. commit() then swaps the folder into place.
+Readers never see a partial file. Because Windows can't rename a folder over an existing one, the swap is in two
+renames: the old folder moves aside, then the new one moves in. Between them the folder briefly doesn't exist; if
+the second rename fails, the old folder is moved back. If the writer is closed without commit(), the temporary
+folder is removed and any earlier output is left as it was.
 """
 
 import json
@@ -113,7 +115,12 @@ class BronzeWriter:
         if self.out_dir.exists():
             old = self._temp_dir.with_name(self._temp_dir.name.removesuffix(".tmp") + ".old")
             self.out_dir.rename(old)  # Windows can't rename a folder over an existing one
-        self._temp_dir.rename(self.out_dir)
+        try:
+            self._temp_dir.rename(self.out_dir)
+        except OSError:
+            if old is not None:
+                old.rename(self.out_dir)  # put the earlier output back
+            raise
         if old is not None:
             shutil.rmtree(old)
         self._closed = True

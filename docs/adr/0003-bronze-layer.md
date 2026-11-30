@@ -145,3 +145,17 @@ placeholder in many code and flag columns. Some values have leading or trailing 
 `MM/DD/YYYY` except `DATE_FACILITY_AWARE` (`YYYY/MM/DD HH:MM:SS.fff`), and `SUPPL_DATES_*` hold `;`-separated
 lists. About 25 `mdrfoi` columns and `foitext.DATE_REPORT` are empty in current files. Single `FOI_TEXT` values
 reach about 10 million characters.
+
+## Update 2026-11-28
+
+Corrections after review; the decisions are unchanged.
+
+- **Decision 5, atomic writes:** on Windows a folder can't be renamed over an existing one, so replacing a
+  version's output takes two renames (old folder aside, new folder in). Readers never see a partial file, but the
+  folder briefly doesn't exist between the renames. If the second rename fails, the old folder is moved back and
+  the version is marked failed.
+- **`_parser_version`:** now the bronze parser's own version (`PARSER_VERSION` in `bronze/parse.py`, starting at
+  `1`), bumped whenever a change could alter bronze output for the same source file. The package version stayed
+  at `0.1.0` across parser changes, so it couldn't tell them apart. Output parsed before this change has `0.1.0`.
+- **Failed versions:** a version whose last parse failed is retried by `parse --pending`, along with the new ones.
+  Any unexpected error fails only that version, not the rest of that batch.
