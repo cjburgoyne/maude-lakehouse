@@ -12,3 +12,21 @@ wheels/
 
 # Virtual environments
 .venv
+
+# Tool caches (pytest and ruff also ignore their own folders; listed so it's explicit)
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Notebooks
+.ipynb_checkpoints
+
+# Secrets
+.env
+
+# OS and editor files
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
