@@ -21,7 +21,6 @@ manifest), source profiling, and the bronze parser are in place, and have been r
 - **Engineering hygiene:** a pytest suite run in CI on Linux and Windows, lint, format, and spell-check hooks, a
   protected `main` with pull requests, and an ADR for each design decision.
 
-
 ## Why
 
 MAUDE (Manufacturer and User Facility Device Experience) is the FDA's public database of medical device adverse
