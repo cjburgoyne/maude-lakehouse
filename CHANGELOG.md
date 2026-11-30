@@ -10,7 +10,7 @@ Findings are in [docs/spike-report.md](docs/spike-report.md).
 ### Added
 
 - `download`: checks FDA files with `HEAD` requests and downloads only changed ones (ADR 0004).
-- `land`: validates each zip, stores it by SHA-256, and records it in a SQLite manifest (ADF 0002).
+- `land`: validates each zip, stores it by SHA-256, and records it in a SQLite manifest (ADR 0002).
 - `profile`: reports encoding, line endings, split records, field counts, column shapes, and header changes.
 - `parse`: writes bronze Parquet with lineage and a quarantine file, and checks that every record and line is
   accounted for (ADR 0003).
