@@ -1,11 +1,11 @@
-#M0 spike report: what's in FDA's MAUDE files
+# M0 spike report: what's in FDA's MAUDE files
 
 - Date: 2026-11-28
 - Data: FDA MAUDE files as published on 2026-11-26 (Add and Change files for October 2026)
 - Scope: the three core file families: `mdrfoi` (reports), `device` (devices per report), and `foitext`
   (narratives). Patient and problem-code files are deferred to M2, where silver first needs them.
 
-The spike had two goals: find otu what the files actually contain before designing the pipeline, and build
+The spike had two goals: find out what the files actually contain before designing the pipeline, and build
 enough of it (download, landing, profiling, bronze) to prove the design on all the data. Decisions live in the
 ADRs; this report collects the evidence in one place.
 
@@ -15,8 +15,8 @@ ADRs; this report collects the evidence in one place.
   rejoined exactly. A field-count heuristic agreed with this rule on every file, but isn't needed.
 - **Encoding changes from line to line.** Most lines are ASCII; the rest are cp1252 or UTF-8, mixed in the same
   file. Every line decodes strictly as one or the other.
-- **Device headers follow when FDA last rebuilt the file, not the year of its data.** Three versions (45, 31, and
-  34 columns). 2001 and 2013 onward have the newest, because FDA regenerated then in December 2025.
+- **Device headers follow when FDA last rebuilt a file, not the year of its data.** Three versions (45, 31, and
+  34 columns). 2001 and 2013 onward have the newest, because FDA regenerated them in December 2025.
 - **Malformed records are rare:** 3 records with one extra delimiter, out of 89.2 million.
 - **Bronze works on all of it:** 42 files, 89,191,706 records, every record and line accounted for, 3 quarantined
   and none dropped. The largest file (6.8 GB uncompressed) takes about 5 minutes on a laptop.
@@ -27,9 +27,9 @@ ADRs; this report collects the evidence in one place.
 
 | Family | Files | Records |
 |---|---|---|
-| `mdrfoi` | history (`mdrfoithr2025`), current year, Add, Change | 31,102,463 |
+| `mdrfoi` | history (`mdrfoithru2025`), current year, Add, Change | 31,102,463 |
 | `device` | `foidevthru1997`, every year 1998 to 2025, current year, Add, Change | 31,149,921 |
-| `foitext` | `foitextthru1995`, 2024, 2025, current year, Add, Change | 26,939,322
+| `foitext` | `foitextthru1995`, 2024, 2025, current year, Add, Change | 26,939,322 |
 
 Not yet covered: `foitext` 1996 to 2023, patient files, and problem-code files.
 
@@ -42,7 +42,7 @@ Everything runs from the `maude-lakehouse` command (ADR 0001) on a laptop:
 3. `profile` reads each zip line by line as bytes and reports encoding, line endings, split records, field
    counts, value shapes per column, and header differences. Reports are not committed; reports made with
    `--samples` contain raw values and never leave the machine.
-4. `parse` write bronze Parquet and checks that every record and line is accounted for (ADR 0003).
+4. `parse` writes bronze Parquet and checks that every record and line is accounted for (ADR 0003).
 5. `analysis/cdc_questions.py` queries bronze with DuckDB to answer the change data capture questions. It
    prints counts and date ranges only.
 
@@ -63,7 +63,7 @@ Everything runs from the `maude-lakehouse` command (ADR 0001) on a laptop:
 ### Encoding
 
 - No line failed both UTF-8 and cp1252. In the larger files, a few hundred to a few thousand non-ASCII lines are
-valid UTF-8 and the rest are cp1252.
+  valid UTF-8 and the rest are cp1252.
 - Byte `0xBF` (`¿`) is the most common non-ASCII byte in narratives (1.1 to 1.5 million per large file). It
   appears to stand for characters lost before FDA published the files. Bronze keeps it.
 
@@ -75,7 +75,7 @@ valid UTF-8 and the rest are cp1252.
 |---|---|---|---|
 | `foidevthru1997`, `foidev1998`, `foidev1999` | 45 | 2013 to 2015 | `MM/DD/YYYY` |
 | `device2000`, `device2002` to `device2012` | 31 | October to November 2022 | `YYYY/MM/DD` |
-| `device2001`, `device2013` to `device2025`, current year, Add, Change | 34 | December 2025 or later | 'YYYY/MM/DD` |
+| `device2001`, `device2013` to `device2025`, current year, Add, Change | 34 | December 2025 or later | `YYYY/MM/DD` |
 
 Any of the 31-column files could gain three columns the next time FDA rebuilds it, at the same URL. Bronze maps
 columns by name and flags a new header rather than failing on it.
@@ -87,11 +87,11 @@ count) and never matches between files, so nothing identifies a device within a 
 
 - `mdrfoi` dates are `MM/DD/YYYY`, except `DATE_FACILITY_AWARE` (`YYYY/MM/DD HH:MM:SS.fff`). `SUPPL_DATES_*`
   columns hold `;`-separated lists.
-- `*` is a placeholder in many code and flag columns. Some values have leading or training spaces.
+- `*` is a placeholder in many code and flag columns. Some values have leading or trailing spaces.
 - Some dates are implausible (the earliest `DATE_RECEIVED` is in 1900).
 - About 25 `mdrfoi` columns, and `foitext.DATE_REPORT`, are empty in current files.
 
-## Bronze Run
+## Bronze run
 
 | Family | Versions | Records | Bronze rows | Quarantined |
 |---|---|---|---|---|
@@ -100,14 +100,14 @@ count) and never matches between files, so nothing identifies a device within a 
 | `mdrfoi` | 4 | 31,102,463 | 31,102,460 | 3 |
 | Total | 42 | 89,191,706 | 89,191,703 | 3 |
 
-Every count matches the profiles of the same files. New headers were flagged exactly where expected; once for
+Every count matches the profiles of the same files. New headers were flagged exactly where expected: once for
 `mdrfoi`, once for `foitext`, and three times for `device`.
 
 Speed on a laptop, end to end (read, decode, split, write Parquet):
 
 | File | Records | Time | Rate |
 |---|---|---|---|
-| `mdrfoithr2025` (86 columns, 6.8 GB) | 23,633,179 | 308 s | about 77,000 records/s |
+| `mdrfoithru2025` (86 columns, 6.8 GB) | 23,633,179 | 308 s | about 77,000 records/s |
 | `foitextChange` (6 columns, 4.1 GB) | 8,025,234 | 34 s | about 236,000 records/s, 120 MB/s |
 
 A full rebuild of all 42 files takes about 15 minutes, so the Python reader is fast enough (ADR 0003).
@@ -120,14 +120,14 @@ From `analysis/cdc_questions.py`, run on the November 2026 files:
   file.
 - Change files hold one month of changes (`DATE_CHANGED` 2026-10-01 to 2026-10-31) to reports from any year:
   3,110,421 from the history file and 850,540 from the current year.
-- A Change row is the whole record: 848,488 of 850,540 are identical, in all 85 columsn, to the same report in
+- A Change row is the whole record: 848,488 of 850,540 are identical, in all 85 columns, to the same report in
   the current-year file, which is rebuilt after the Change file.
 - Compared with the June 2026 history file, Change rows differ mostly in reformatting (contact phone columns now
   left empty, reporter code columns), not in content.
 - Device Change has 5,131 reports with more than one row; 3,352 rows are exact copies of another row apart from
   `DEVICE_SEQUENCE_NO`. Current-year and Add device files have one row per report.
 - Narrative rows keep a stable `MDR_TEXT_KEY`.
-- Deletions can't be oberved yet; the needs a second month of files.
+- Deletions can't be observed yet; that needs a second month of files.
 
 How silver uses this is proposed in ADR 0005.
 
@@ -141,7 +141,7 @@ How silver uses this is proposed in ADR 0005.
 ## Reproducing
 
 ```bash
-uv run maude-lakehouse download device2025.zip deviceadd.zip devicechange.zip # and the other files above
+uv run maude-lakehouse download device2025.zip deviceadd.zip devicechange.zip   # and the other files above
 uv run maude-lakehouse profile data/raw/device/sha256-*.zip --out-dir metadata/profiles/device
 uv run maude-lakehouse parse --pending
 uv run --with duckdb python analysis/cdc_questions.py > metadata/cdc_findings.md
@@ -153,6 +153,6 @@ versions were used.
 ## Open questions
 
 - Does a Change file send all of a report's devices and narratives, or only the changed ones? (ADR 0005)
-- What are teh 19 `mdrfoi` and 195 `device` Change keys that appear in no other file?
+- What are the 19 `mdrfoi` and 195 `device` Change keys that appear in no other file?
 - Do reports ever disappear from the current-year file between months?
 - Are the `foitext` 1996 to 2023 files, the patient files, and the problem-code files as clean as these?
