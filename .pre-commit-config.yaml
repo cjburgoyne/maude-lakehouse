@@ -13,6 +13,8 @@ repos:
     - id: end-of-file-fixer
     - id: check-yaml
     - id: check-merge-conflict
+    - id: check-added-large-files
+      args: [--maxkb=1000, --enforce-all]  # --enforce-all so CI checks every file, not just newly staged ones
 
 - repo: https://github.com/crate-ci/typos
   rev: v1.52.2
