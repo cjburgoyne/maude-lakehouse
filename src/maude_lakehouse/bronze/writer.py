@@ -148,7 +148,8 @@ class BronzeWriter:
 
         if self._bad:
             expected = len(self.header)
-            arrays = self._lineage(self._bad) + [
+            arrays = [
+                *self._lineage(self._bad),
                 pa.array([r.reason for r in self._bad], type=pa.string()),
                 pa.array([r.field_count for r in self._bad], type=pa.int32()),
                 pa.array([expected] * len(self._bad), type=pa.int32()),

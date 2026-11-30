@@ -135,7 +135,7 @@ def test_every_line_is_accounted_for():
 
 
 @pytest.mark.parametrize(
-    "data, message",
+    ("data", "message"),
     [
         (b"", "empty"),
         (b"A|B\n1|x\n", "CRLF"),
