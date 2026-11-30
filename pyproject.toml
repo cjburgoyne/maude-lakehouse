@@ -31,7 +31,7 @@ extend-exclude = ["*.ipynb"]
 
 [tool.ruff.lint]
 # Defaults, plus import order, bugbear, pyupgrade, simplify, ruff-specific, pytest style, blind except, line length
-extend-select = ["I", "B", "UP", "SIM", "RUF", "PT"]
+extend-select = ["I", "B", "UP", "SIM", "RUF", "PT", "BLE", "E501"]
 
 [tool.ruff.lint.per-file-ignores]
 "analysis/*" = ["E501", "RUF005"]  # one-off queries; long SQL and Markdown strings, tuple concatenation
