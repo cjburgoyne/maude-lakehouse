@@ -1,8 +1,8 @@
 # maude-lakehouse
 [![CI](https://github.com/cjburgoyne/maude-lakehouse/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/cjburgoyne/maude-lakehouse/actions/workflows/ci.yml)
 
-A lakehouse for the FDA's MAUDE medical device adverse event data: raw public files landed unchanged, parsed
-into a source-preserving bronze layer, and processed into typed silver tables and targeted gold models.
+A lakehouse for the FDA's MAUDE medical device adverse event data. Raw public files are landed unchanged and
+parsed into a source-preserving bronze layer; typed silver tables and targeted gold models on Databricks are next.
 
 **Status:** early. Downloading with change detection, file landing (checksums, content-addressed storage,
 manifest), source profiling, and the bronze parser are in place, and have been run on 89 million records
@@ -89,6 +89,23 @@ Requires [uv](https://docs.astral.sh/uv/) and Python 3.12.
 uv sync
 uv run pytest
 ```
+
+### Try it on real data (under a minute)
+
+`foitextthru1995.zip` is a small (3.6 MB) FDA narrative file that hasn't changed since 2016, so your results
+should match these exactly:
+
+```bash
+uv run maude-lakehouse download foitextthru1995.zip
+uv run maude-lakehouse parse --pending
+uv run maude-lakehouse download foitextthru1995.zip --check-only
+```
+
+- `download` lands the zip under `data/raw/foitext/` with SHA-256 `8ed81da25b32c2e3...`.
+- `parse` reports 27,401 lines read, 27,400 records, 27,400 bronze rows, and 0 quarantined: every line is
+  accounted for (the extra line is the header).
+- The second `download --check-only` reports `unchanged`, because the server's `Last-Modified`, size, and ETag
+  match the first download, so nothing is fetched again.
 
 Check whether FDA files have changed, download and land them, profile what was landed, and parse it into
 bronze:
