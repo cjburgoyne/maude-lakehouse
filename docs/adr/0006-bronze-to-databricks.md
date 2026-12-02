@@ -37,10 +37,10 @@ written to a Delta table:
    The same relative path in both places makes the upload a straight copy and lineage easy to trace. Version ids
    are unique across datasets, so the dataset folder isn't needed to avoid collisions; it's there so a whole family
    can be read with one path pattern (`files/<dataset>/*/data.parquet`). A plain folder name doesn't create a column.
-3. **Upload in three steps:** The workspace UI for the spike; the Databricks CLI for the backfill; then an `upload`
+3. **Upload in three steps.** The workspace UI for the spike; the Databricks CLI for the backfill; then an `upload`
    subcommand (using the Databricks SDK) that records each uploaded version in the manifest, so silver knows which
    versions are available. Re-uploading a version replaces its files.
-4. **Read files, not folders:** Each version folder holds `data.parquet` and `quarantine.parquet`, which have
+4. **Read files, not folders.** Each version folder holds `data.parquet` and `quarantine.parquet`, which have
    different schemas, so reads name the file. Loads drop the inferred `version_id` column (it duplicates
    `_source_version_id`). A non-null `_rescued_data` value fails the load: it means a file didn't match the expected
    schema, the same kind of signal as bronze's count reconciliation.
@@ -76,5 +76,5 @@ written to a Delta table:
 - **CLI authentication on Free Edition:** which method works (personal access token or OAuth), to confirm during
   the backfill.
 - **The `upload` command's manifest record:** a new table, or a column on `source_file_versions`. Decide when
-  buildin it.
+  building it.
 - **Archiving raw zips in Databricks:** worth doing for replay, or is the local raw store enough?
