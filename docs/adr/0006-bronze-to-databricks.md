@@ -56,7 +56,7 @@ written to a Delta table:
 7. **Credentials stay out of the repo.** The CLI and SDK authenticate with OAuth (user-to-machine) through a profile
    created with `databricks auth login`. Profiles live in a single hidden file in the home folder,
    `~/.databrickscfg` (not a folder, unlike AWS's `~/.aws/`); the profile holds the workspace address but no token,
-   and the CLI manages the short-lived tokens itself. If a toek is ever needed, it does in `.env`, which git
+   and the CLI manages the short-lived tokens itself. If a token is ever needed, it goes in `.env`, which git
    ignores. No tokens in code, config, or notebooks.
 
 ## Alternatives considered
@@ -86,7 +86,7 @@ All bronze output was uploaded and read back with `read_files`; every count matc
 | `device` | 32 | 1.0 GB | CLI, under 15 min | 31,149,921 | 0 | 0 |
 | `foitext` | 6 | 2.4 GB | CLI, 13 min | 26,939,322 | 0 | 0 |
 
-- `databricks fs cp -r <local version folder> dbfs:/Volumes/.../files/<dataset><version_id=<id>` copies the folder's
+- `databricks fs cp -r <local version folder> dbfs:/Volumes/.../files/<dataset>/version_id=<id>` copies the folder's
   contents without adding a nesting level, and skips files that already exist, so an interrupted copy can be rerun.
 - Counting a family across all its versions took about 12 seconds on Free Edition serverless compute. That is a
   floor, not an estimate for a silver batch.
@@ -94,7 +94,7 @@ All bronze output was uploaded and read back with `read_files`; every count matc
 
 ## Open questions
 
-- **Free Edition storage quota for volumes:** 4.3 GB uploaded without error, but the limit is still unknown. Silver
+- **Free Edition storage quota for volumes:** 4.3 GB uploaded without errors, but the limit is still unknown. Silver
   tables will need room too.
 - **The `upload` command's manifest record:** a new table, or a column on `source_file_versions`. Decide when
   building it.
