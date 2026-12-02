@@ -5,15 +5,15 @@
 
 ## Context
 
-Bronze is built outside Databricks, on a laptop or in Github Actions (ADR 0003), because Databricks Free Edition
+Bronze is built outside Databricks, on a laptop or in GitHub Actions (ADR 0003), because Databricks Free Edition
 limits outbound internet access and can't download from FDA. Silver runs on Free Edition (ADR 0005). ADR 0002 left
 open how files reach a Unity Catalog volume. This ADR settles that, based on a spike run on 2026-12-02.
 
 **The spike.** A catalog `maude_lakehouse` with a schema `bronze` and a volume `files`. One small version
 (`foitextthru1995`, version 30) was uploaded through the workspace UI in a few seconds, read with `read_files`, and
-written to a Delta table.
+written to a Delta table:
 
-- 27,400 rows, matching the local parse
+- 27,400 rows, matching the local parse.
 - Lineage survived: `_source_version_id` = 30 and `_parser_version` = `1` on every row; `quarantine.parquet` had 0
   rows.
 - `read_files` added two columns of its own: `version_id`, inferred from the `version_id=30` folder name, and
@@ -25,13 +25,13 @@ written to a Delta table.
 
 ## Decision
 
-1. **Unity Catalog layaout.** One catalog, `maude_lakehouse`, with a schema per layer: `bronze`, `sivler`, and later
-   `gold`. If the original zips are archived in Databricks, they go in their own schema (`raw), not in `bronze`.
-2. **The volume mirrors the local bronze layout exactly.**
+1. **Unity Catalog layout.** One catalog, `maude_lakehouse`, with a schema per layer: `bronze`, `silver`, and later
+   `gold`. If the original zips are archived in Databricks, they go in their own schema (`raw`), not in `bronze`.
+2. **The volume mirrors the local bronze layout exactly:**
 
    ```
-   local: data/bronze/<dataset>/version_id=<id>/data.parquet
-   volume: /Volumes/maude_lakehouse/bronze/files/<dataset>/version_id=<id>/data.parquet
+   local:   data/bronze/<dataset>/version_id=<id>/data.parquet
+   volume:  /Volumes/maude_lakehouse/bronze/files/<dataset>/version_id=<id>/data.parquet
    ```
 
    The same relative path in both places makes the upload a straight copy and lineage easy to trace. Version ids
@@ -40,12 +40,12 @@ written to a Delta table.
 3. **Upload in three steps:** The workspace UI for the spike; the Databricks CLI for the backfill; then an `upload`
    subcommand (using the Databricks SDK) that records each uploaded version in the manifest, so silver knows which
    versions are available. Re-uploading a version replaces its files.
-4. **Read files, not folders.** Each version folder holds `data.parquet` and `quarantine.parquet`, which have
+4. **Read files, not folders:** Each version folder holds `data.parquet` and `quarantine.parquet`, which have
    different schemas, so reads name the file. Loads drop the inferred `version_id` column (it duplicates
    `_source_version_id`). A non-null `_rescued_data` value fails the load: it means a file didn't match the expected
    schema, the same kind of signal as bronze's count reconciliation.
 5. **Silver selects explicit columns.** No `SELECT *` from bronze, so added columns (like the two above) can't leak
-   into the silver tables.
+   into silver tables.
 6. **No full Delta copy of bronze.** Silver reads bronze files from the volume during each batch. A Delta copy
    would roughly double storage (to about 8-9 GB) and add nothing silver needs. The spike's Delta table is
    disposable.
@@ -69,12 +69,12 @@ written to a Delta table.
 - The manifest becomes the record of what has been uploaded, in addition to what has been landed and parsed.
 - ADR 0002's open item on how files reach the volume is answered here.
 
-## Open Questions
+## Open questions
 
 - **Free Edition storage quota for volumes:** not yet known. Upload one family first (`mdrfoi`, 0.9 GB) and check
   before uploading the rest. Silver tables will need room too.
-- **CLI authentication on Free Edition:** which method works (personal access token or OAth), to confirm during
+- **CLI authentication on Free Edition:** which method works (personal access token or OAuth), to confirm during
   the backfill.
-- **The `upload` command's manifest record:**: a new table, or a column on `source_file_versions`. Decide when
+- **The `upload` command's manifest record:** a new table, or a column on `source_file_versions`. Decide when
   buildin it.
-- **Archiving raw zips in Databricks:** worth doing for replay, or is the local raw storage enough?
+- **Archiving raw zips in Databricks:** worth doing for replay, or is the local raw store enough?
