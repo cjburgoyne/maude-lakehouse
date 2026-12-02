@@ -1,7 +1,7 @@
 # ADR 0006: Getting bronze into Databricks
 
-- Status: Proposed
-- Date: 2026-12-02
+- Status: Accepted
+- Date: 2026-12-02 (accepted 2026-12-03, after the full backfill)
 
 ## Context
 
@@ -39,18 +39,25 @@ written to a Delta table:
    can be read with one path pattern (`files/<dataset>/*/data.parquet`). A plain folder name doesn't create a column.
 3. **Upload in three steps.** The workspace UI for the spike; the Databricks CLI for the backfill; then an `upload`
    subcommand (using the Databricks SDK) that records each uploaded version in the manifest, so silver knows which
-   versions are available. Re-uploading a version replaces its files.
+   versions are available. Re-uploading a version replaces its files. Only the files bronze produces
+   (`data.parquet` and `quarantine.parquet`) are copied, so stray files such as macOS `.DS_Store` never reach the
+   volume.
 4. **Read files, not folders.** Each version folder holds `data.parquet` and `quarantine.parquet`, which have
    different schemas, so reads name the file. Loads drop the inferred `version_id` column (it duplicates
    `_source_version_id`). A non-null `_rescued_data` value fails the load: it means a file didn't match the expected
-   schema, the same kind of signal as bronze's count reconciliation.
+   schema, the same kind of signal as bronze's count reconciliation. Families with more than one header version
+   (`device` has three) are read with `mergeSchema => true`, so columns missing from a file come back as null rather
+   than as rescued data.
 5. **Silver selects explicit columns.** No `SELECT *` from bronze, so added columns (like the two above) can't leak
    into silver tables.
 6. **No full Delta copy of bronze.** Silver reads bronze files from the volume during each batch. A Delta copy
    would roughly double storage (to about 8-9 GB) and add nothing silver needs. The spike's Delta table is
    disposable.
-7. **Credentials stay out of the repo.** The CLI and SDK authenticate with a profile in `~/.databrickscfg` or
-   variables in `.env`, which git ignores. No tokens in code, config, or notebooks.
+7. **Credentials stay out of the repo.** The CLI and SDK authenticate with OAuth (user-to-machine) through a profile
+   created with `databricks auth login`. Profiles live in a single hidden file in the home folder,
+   `~/.databrickscfg` (not a folder, unlike AWS's `~/.aws/`); the profile holds the workspace address but no token,
+   and the CLI manages the short-lived tokens itself. If a toek is ever needed, it does in `.env`, which git
+   ignores. No tokens in code, config, or notebooks.
 
 ## Alternatives considered
 
@@ -64,17 +71,31 @@ written to a Delta table:
 
 ## Consequences
 
-- At typical home upload speeds, the 4.3 GB backfill takes from about 15 minutes to an hour; monthly Add and Change
-  uploads are a fraction of that.
+- The full backfill took about 35 minutes at about 3 MB/s, limited by upload bandwidth rather than the CLI; monthly
+  Add and Change uploads are a fraction of that.
 - The manifest becomes the record of what has been uploaded, in addition to what has been landed and parsed.
 - ADR 0002's open item on how files reach the volume is answered here.
 
+## Backfill results (2026-12-02 to 2026-12-03)
+
+All bronze output was uploaded and read back with `read_files`; every count matches the local parse.
+
+| Family | Versions | Size | Upload | Bronze rows | Quarantine | Rescued |
+|---|---|---|---|---|---|---|
+| `mdrfoi` | 4 | 0.9 GB | UI, about 5 min | 31,102,460 | 3 | 0 |
+| `device` | 32 | 1.0 GB | CLI, under 15 min | 31,149,921 | 0 | 0 |
+| `foitext` | 6 | 2.4 GB | CLI, 13 min | 26,939,322 | 0 | 0 |
+
+- `databricks fs cp -r <local version folder> dbfs:/Volumes/.../files/<dataset><version_id=<id>` copies the folder's
+  contents without adding a nesting level, and skips files that already exist, so an interrupted copy can be rerun.
+- Counting a family across all its versions took about 12 seconds on Free Edition serverless compute. That is a
+  floor, not an estimate for a silver batch.
+- The spike's folder and Delta table were removed afterwards.
+
 ## Open questions
 
-- **Free Edition storage quota for volumes:** not yet known. Upload one family first (`mdrfoi`, 0.9 GB) and check
-  before uploading the rest. Silver tables will need room too.
-- **CLI authentication on Free Edition:** which method works (personal access token or OAuth), to confirm during
-  the backfill.
+- **Free Edition storage quota for volumes:** 4.3 GB uploaded without error, but the limit is still unknown. Silver
+  tables will need room too.
 - **The `upload` command's manifest record:** a new table, or a column on `source_file_versions`. Decide when
   building it.
 - **Archiving raw zips in Databricks:** worth doing for replay, or is the local raw store enough?
