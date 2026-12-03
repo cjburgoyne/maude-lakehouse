@@ -5,7 +5,7 @@ A lakehouse for the FDA's MAUDE medical device adverse event data. Raw public fi
 parsed into a source-preserving bronze layer; typed silver tables and targeted gold models on Databricks are next.
 
 **Status:** early. Downloading with change detection, file landing (checksums, content-addressed storage,
-manifest), source profiling, and the bronze parser are in place, and have been run on 89 million records
+manifest), source profiling, and the bronze parser are in place and have been run on 89 million records
 ([spike report](docs/spike-report.md)), and all of bronze is loaded into Databricks
 ([ADR 0006](docs/adr/0006-bronze-to-databricks.md)). Next: the silver layer.
 
@@ -39,7 +39,7 @@ updated monthly. FDA data is in the public domain. No data is stored in this rep
 
 ## Architecture
 
-Built: download, raw, bronze, and bronze loaded into Databricks Unity Catalog volume. Planned: an upload
+Built: download, raw, bronze, and bronze loaded into a Databricks Unity Catalog volume. Planned: an upload
 command, silver, and gold.
 
 ```
