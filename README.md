@@ -5,8 +5,9 @@ A lakehouse for the FDA's MAUDE medical device adverse event data. Raw public fi
 parsed into a source-preserving bronze layer; typed silver tables and targeted gold models on Databricks are next.
 
 **Status:** early. Downloading with change detection, file landing (checksums, content-addressed storage,
-manifest), source profiling, and the bronze parser are in place, and have been run on 89 million records
-([spike report](docs/spike-report.md)). Next: the silver layer.
+manifest), source profiling, and the bronze parser are in place and have been run on 89 million records
+([spike report](docs/spike-report.md)), and all of bronze is loaded into Databricks
+([ADR 0006](docs/adr/0006-bronze-to-databricks.md)). Next: the silver layer.
 
 ## What this demonstrates
 
@@ -38,7 +39,8 @@ updated monthly. FDA data is in the public domain. No data is stored in this rep
 
 ## Architecture
 
-Built: download, raw, and bronze. Planned: upload to Databricks, silver, and gold.
+Built: download, raw, bronze, and bronze loaded into a Databricks Unity Catalog volume. Planned: an upload
+command, silver, and gold.
 
 ```
 FDA file server
@@ -67,7 +69,9 @@ gold        targeted dimensional models
 - `src/maude_lakehouse/ingestion/landing.py`: validates a source zip, stores it by SHA-256 so identical files
   are never duplicated, and copies atomically (temporary file, verify, rename).
 - `src/maude_lakehouse/ingestion/manifest.py`: SQLite manifest (`metadata/ingestion.db`) with one row per
-  unique file content, one row per landing, and one row per download check.
+  unique file content, one row per landing, one row per download check, and each parsed version's header and
+  counts. SQLite stays the landing record; processing status on Databricks is planned as its own table
+  ([ADR 0002](docs/adr/0002-manifest-location.md), proposed).
 - `src/maude_lakehouse/profiling/source_profile.py`: profiles source zips (encoding, line endings, records
   split across lines, field counts, column shapes, header changes); its results settled the bronze design in
   [ADR 0003](docs/adr/0003-bronze-layer.md).
@@ -78,6 +82,8 @@ gold        targeted dimensional models
   subcommands.
 - `analysis/cdc_questions.py`: answers the change data capture questions by querying bronze with DuckDB; prints
   aggregates only.
+- Databricks: all bronze output (42 versions, 89.2 million records) is in a Unity Catalog volume, read with
+  `read_files` and verified against the local counts ([ADR 0006](docs/adr/0006-bronze-to-databricks.md)).
 - `docs/`: the [spike report](docs/spike-report.md) and [ADRs](docs/adr/); release notes are in
   [`CHANGELOG.md`](CHANGELOG.md).
 
@@ -134,7 +140,8 @@ Design decisions are recorded in [`docs/adr/`](docs/adr/); conventions are in
 
 1. Spike: download and profile the core file families; document what's actually in the files (done:
    [spike report](docs/spike-report.md))
-2. Bronze layer with quarantine and lineage (done for `mdrfoi`, `device`, and `foitext`)
+2. Bronze layer with quarantine and lineage (done for `mdrfoi`, `device`, and `foitext`, and loaded into
+   Databricks)
 3. Silver layer with idempotent monthly Add/Change merges ([ADR 0005](docs/adr/0005-silver-add-change.md),
    proposed), plus patient and problem-code files
 4. Gold models with dbt tests
