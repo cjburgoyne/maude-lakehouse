@@ -1,5 +1,8 @@
 """Tests for the upload records in the manifest: which parsed versions are pending upload (ADR 0006)."""
 
+import sqlite3
+from contextlib import closing
+
 import pytest
 
 from maude_lakehouse.ingestion import manifest
@@ -53,7 +56,7 @@ def upload(db_path, version_id, parse_id, status="uploaded"):
         db_path,
         version_id=version_id,
         parse_id=parse_id,
-        target_path=f"/Volume/maude_lakehouse/bronze/files/x/version_id={version_id}",
+        target_path=f"/Volumes/maude_lakehouse/bronze/files/x/version_id={version_id}",
         started_at=NOW,
         finished_at=NOW,
         status=status,
@@ -128,7 +131,7 @@ def test_filters_by_dataset_and_version_id(db_path):
 
 
 def test_version_header_lists_columns_in_order(db_path):
-    version_id = land(db_path, "devicee", "deviceadd.zip", "a" * 64)
+    version_id = land(db_path, "device", "deviceadd.zip", "a" * 64)
     parse(db_path, version_id, header=("MDR_REPORT_KEY", "BRAND_NAME", "MODEL_NUMBER"))
     assert manifest.version_header(db_path, version_id) == {
         "file.txt": ["MDR_REPORT_KEY", "BRAND_NAME", "MODEL_NUMBER"]
@@ -144,3 +147,15 @@ def test_record_upload_rejects_unknown_status(db_path):
 
 def test_missing_manifest_has_nothing_to_upload(tmp_path):
     assert manifest.find_uploadable(tmp_path / "none.db", pending_only=True) == []
+
+
+def test_schema_uses_known_types_and_every_table_has_a_primary_key(db_path):
+    """SQLite accepts typos such as IINTEGER or PRIMARY_KEY as part of a type name, silently."""
+    manifest.initialize(db_path)
+    with closing(sqlite3.connect(db_path)) as conn:
+        tables = [name for (name,) in conn.execute("SELECT name FROM sqlite_master WHERE type = 'table'")]
+        assert "bronze_uploads" in tables
+        for table in tables:
+            columns = conn.execute(f"PRAGMA table_info({table})").fetchall()
+            assert {column[2] for column in columns} <= {"INTEGER", "TEXT"}, table
+            assert any(column[5] for column in columns), f"{table} has no primary key"

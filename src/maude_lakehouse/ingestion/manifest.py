@@ -78,7 +78,7 @@ CREATE TABLE IF NOT EXISTS bronze_parses (
 );
 
 CREATE TABLE IF NOT EXISTS bronze_uploads (
-    upload_id INTEGER PRIMARY_KEY,
+    upload_id INTEGER PRIMARY KEY,
     version_id INTEGER NOT NULL REFERENCES source_file_versions(version_id),
     parse_id INTEGER NOT NULL REFERENCES bronze_parses(parse_id),
     target_path TEXT NOT NULL,
