@@ -1,6 +1,6 @@
 """SQLite manifest of landed source files.
 
-Five tables:
+Six tables:
  - source_file_versions: one row per unique file content (dataset + SHA-256). Points at the stored artifact.
  - source_file_observations: one row each time a file is landed, including repeats of content already stored.
    This records that the FDA published a given file on a given date, even when its content hadn't changed.
@@ -8,6 +8,8 @@ Five tables:
    and Content-Length, and whether the file was downloaded or skipped as unchanged (ADR 0004).
  - source_file_headers: the header of each parsed version, one row per column (ADR 0003, decision 9).
  - bronze_parses: one row per bronze parse of a version, with its record counts and outcome (ADR 0003).
+ - bronze_uploads: one row per upload of a parsed version to the Databricks volume, tied to the parse it uploaded
+   (ADR 0006), so a version re-parsed after its upload counts as pending again.
 """
 
 import sqlite3
@@ -74,6 +76,20 @@ CREATE TABLE IF NOT EXISTS bronze_parses (
     new_header INTEGER,
     error TEXT
 );
+
+CREATE TABLE IF NOT EXISTS bronze_uploads (
+    upload_id INTEGER PRIMARY_KEY,
+    version_id INTEGER NOT NULL REFERENCES source_file_versions(version_id),
+    parse_id INTEGER NOT NULL REFERENCES bronze_parses(parse_id),
+    target_path TEXT NOT NULL,
+    started_at TEXT NOT NULL,
+    finished_at TEXT NOT NULL,
+    status TEXT NOT NULL CHECK (status IN ('uploaded', 'failed')),
+    bytes_uploaded INTEGER,
+    error TEXT
+);
+
+CREATE INDEX IF NOT EXISTS bronze_uploads_by_parse ON bronze_uploads (parse_id, status);
 """
 
 
@@ -299,6 +315,100 @@ def record_parse(
         )
 
     return {"new_header": new_header}
+
+
+def find_uploadable(
+    db_path: Path,
+    *,
+    version_ids: list[int] | None = None,
+    dataset_name: str | None = None,
+    pending_only: bool = False,
+) -> list[dict]:
+    """Return parsed versions with their latest successful parse, oldest first, filtered by id and dataset.
+
+    Only versions whose processing_status is 'parsed' qualify: a version whose last parse failed is left out until
+    it parses again. With pending_only, return only versions whose latest parse has not been uploaded: never
+    uploaded, re-parsed since the last upload, or the last upload of that parse failed.
+    """
+    if not db_path.exists():
+        return []
+
+    initialize(db_path)
+
+    conditions, params = ["v.processing_status = 'parsed'"], []
+    if version_ids is not None:
+        conditions.append(f"v.version_id IN ({', '.join('?' * len(version_ids))})")
+        params += version_ids
+    if dataset_name is not None:
+        conditions.append("v.dataset_name = ?")
+        params.append(dataset_name)
+    if pending_only:
+        conditions.append(
+            "NOT EXISTS (SELECT 1 FROM bronze_uploads u WHERE u.parse_id = p.parse_id AND u.status = 'uploaded')"
+        )
+
+    with connect(db_path) as conn:
+        conn.row_factory = sqlite3.Row
+        rows = conn.execute(
+            f"""
+            SELECT
+                v.*,
+                p.parse_id, p.parser_version, p.finished_at AS parsed_at,
+                p.lines_read, p.records_read, p.bronze_rows, p.quarantine_rows
+            FROM source_file_versions v
+            JOIN bronze_parses p ON p.parse_id = (
+                SELECT max(parse_id) FROM bronze_parses WHERE version_id = v.version_id AND status = 'parsed'
+            )
+            WHERE {" AND ".join(conditions)}
+            ORDER BY v.version_id
+            """,
+            params,
+        ).fetchall()
+    return [dict(row) for row in rows]
+
+
+def version_header(db_path: Path, version_id: int) -> dict[str, list[str]]:
+    """The recorded header of a parsed version: column names in order, keyed by zip member."""
+    initialize(db_path)
+
+    with connect(db_path) as conn:
+        rows = conn.execute(
+            "SELECT member, column_name FROM source_file_headers WHERE version_id = ? ORDER BY member, position",
+            (version_id,),
+        ).fetchall()
+    header: dict[str, list[str]] = {}
+    for member, name in rows:
+        header.setdefault(member, []).append(name)
+    return header
+
+
+def record_upload(
+    db_path: Path,
+    *,
+    version_id: int,
+    parse_id: int,
+    target_path: str,
+    started_at: str,
+    finished_at: str,
+    status: str,
+    bytes_uploaded: int | None = None,
+    error: str | None = None,
+) -> None:
+    """Record one upload of a parsed version to the Databricks volume."""
+    if status not in ("uploaded", "failed"):
+        raise ValueError(f"Unknown upload status: {status!r}")
+    initialize(db_path)
+
+    with connect(db_path) as conn:
+        conn.execute(
+            """
+            INSERT INTO bronze_uploads (
+                version_id, parse_id, target_path, started_at, finished_at, status, bytes_uploaded, error
+            )
+            VALUES (?, ?, ?, ?, ?, ?, ?, ?)
+            """,
+            (version_id, parse_id, target_path, started_at, finished_at, status, bytes_uploaded, error),
+        )
 
 
 def _other_headers(conn: sqlite3.Connection, dataset_name: str, version_id: int) -> set[tuple[str, ...]]:
