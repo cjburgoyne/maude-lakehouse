@@ -2,7 +2,11 @@
 
 All notable changes, by release. Versions follow the milestones in the README roadmap.
 
-## Unreleased
+## 0.2.0 - 2026-12-05
+
+M1: bronze in Databricks. The `upload` command copies parsed bronze to a Unity Catalog volume and
+publishes each version's manifest entry there, so a view in Databricks lists what's available. All 45 versions of
+`mdrfoi`, `device`, and `foitext` are uploaded, and the view's bronze and quarantine counts match the local manifest.
 
 ### Added
 

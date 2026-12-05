@@ -1,6 +1,6 @@
 [project]
 name = "maude-lakehouse"
-version = "0.1.0"
+version = "0.2.0"
 description = "Lakehouse pipeline for FDA MAUDE medical device adverse event data"
 readme = "README.md"
 license = "MIT"
