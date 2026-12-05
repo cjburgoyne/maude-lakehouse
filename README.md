@@ -39,8 +39,7 @@ updated monthly. FDA data is in the public domain. No data is stored in this rep
 
 ## Architecture
 
-Built: download, raw, bronze, and bronze loaded into a Databricks Unity Catalog volume. Planned: an upload
-command, silver, and gold.
+Built: download, raw, bronze, and the upload to a Databricks Unity Catalog volume. Planned: silver and gold.
 
 ```
 FDA file server
@@ -78,8 +77,12 @@ gold        targeted dimensional models
 - `src/maude_lakehouse/bronze/`: parses each landed version into `data.parquet` (every column a string, plus
   lineage) and `quarantine.parquet` (malformed records with their raw bytes), checks that every record and line
   is accounted for, and records headers and counts in the manifest ([ADR 0003](docs/adr/0003-bronze-layer.md)).
-- `src/maude_lakehouse/cli.py`: the `maude-lakehouse` command, with `download`, `land`, `profile`, and `parse`
-  subcommands.
+- `src/maude_lakehouse/bronze/upload.py`: uploads parsed versions to the volume (only `data.parquet` and
+  `quarantine.parquet`), checks each file's size, then writes a one-line completion marker, `_upload.json`, with
+  the version's manifest entry. A re-upload removes the marker first, so a half-finished upload is never read as
+  complete ([ADR 0006](docs/adr/0006-bronze-to-databricks.md)).
+- `src/maude_lakehouse/cli.py`: the `maude-lakehouse` command, with `download`, `land`, `profile`, `parse`, and
+  `upload` subcommands.
 - `analysis/cdc_questions.py`: answers the change data capture questions by querying bronze with DuckDB; prints
   aggregates only.
 - Databricks: all bronze output (42 versions, 89.2 million records) is in a Unity Catalog volume, read with
@@ -126,6 +129,31 @@ uv run maude-lakehouse parse --pending
 Downloads land in `data/raw/<dataset>/`, bronze output goes to `data/bronze/<dataset>/version_id=<id>/`, the
 manifest is `metadata/ingestion.db`, and profile reports are written to `metadata/profiles/`. Git ignores all of
 them. `parse` also takes version ids (to reparse, which replaces that version's output) and `--dataset`.
+
+### Upload bronze to Databricks
+
+Needs a Databricks workspace (Free Edition works) with the catalog, schema, and volume from
+[ADR 0006](docs/adr/0006-bronze-to-databricks.md), the Databricks CLI for signing in, and the optional SDK:
+
+```bash
+uv sync --extra databricks
+databricks auth login --profile <workspace-url> --profile maude
+uv run maude-lakehouse upload --pending --dry-run
+uv run maude-lakehouse upload --pending
+```
+
+`--pending` selects every parsed record ersion not yet uploaded, or re-parsed since its last upload. Each goes to
+`/Volumes/maude_lakehouse/bronze/files/<dataset>/version_id=<id>/`; `--profile` and `--volume` change the
+defaults, and `upload` also takes version ids and `--dataset`. In Databricks, the markers become the manifest:
+
+```sql
+CREATE OR REPLACE VIEW maude_lakehouse.bronze.versions AS
+SELECT * FROM read_files(
+  'Volumes/maude_lakehouse/bronze/files/*/*/_upload.json',
+  format => 'json',
+  partitionColumns => ''
+);
+```
 
 Design decisions are recorded in [`docs/adr/`](docs/adr/); conventions are in
 [`CONTRIBUTING.md`](CONTRIBUTING.md).
