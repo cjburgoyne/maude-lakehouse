@@ -1,6 +1,6 @@
 # ADR 0002: Where the landing manifest lives
 
-- Status: Proposed
+- Status: Accepted
 - Date: 2026-11-23 (context updated 2026-11-26 and 2026-11-29; accepted 2026-12-03)
 
 ## Context
@@ -38,20 +38,20 @@ updates `processing_status`.
 
 Option 3, with the Databricks side built from the uploads themselves:
 
-1. **SQLite stays the working manifest** for every step that runs outside Databricks: download, land, profile
+1. **SQLite stays the working manifest** for every step that runs outside Databricks: download, land, profile,
    parse, and upload. Those steps never need a connection to Databricks, except `upload` itself.
 2. **Each upload publishes the version's manifest entry** to the volume as a one-line `_upload.json` marker
    (ADR 0006, update of 2026-12-03). A view over the markers, `maude_lakehouse.bronze.versions`, is the manifest
-   in Databricks: which versions exist, where they came from, and their parse counts
+   in Databricks: which versions exist, where they came from, and their parse counts.
 3. **Silver keeps its own processing record,** the batch control table in ADR 0005. Silver writes it; nothing
    outside Databricks does. Comparing `bronze.versions` with the batch control table shows any uploaded version
    that hasn't been processed.
 
-Each table still has a single writer, and data moves one way, from the laptop to Databricks.ork limits.
+Each table still has a single writer, and data moves one way, from the laptop to Databricks.
 
 ## Alternatives considered
 
-- **Option 1 (one SQLite file, two writers):** rjected; SQLite on object storage isn't safe for concurrent writes.
+- **Option 1 (one SQLite file, two writers):** rejected; SQLite on object storage isn't safe for concurrent writes.
 - **Option 2 (a Delta table as the only manifest):** deferred. Every download check and parse would need a live
   SQL connection, local runs and tests would need a stand-in, and GitHub Actions would need Databricks
   credentials. Revisit when the pipeline runs on GitHub Actions: runners keep no disk between runs, so the SQLite
