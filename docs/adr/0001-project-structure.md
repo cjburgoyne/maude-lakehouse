@@ -69,6 +69,6 @@ The decision is unchanged. Since the last update:
 
 ## Update (2026-12-04)
 
-`confi.py` now exists, as decision 3 anticipated: it defines where the manifest, downloads, raw zips, and bronze
+`config.py` now exists, as decision 3 anticipated: it defines where the manifest, downloads, raw zips, and bronze
 output live relative to the project root, so modules no longer build those paths themselves. Bronze parsing lives
 in `bronze/` rather than the `parsing/` folder sketched above.

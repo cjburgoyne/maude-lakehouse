@@ -23,7 +23,7 @@ def raw_dir(project_root: Path, dataset: str) -> Path:
 
 
 def bronze_dataset_dir(project_root: Path, dataset: str) -> Path:
-    """Bronze output for every version of one dadtaset."""
+    """Bronze output for every version of one dataset."""
     return project_root / "data" / "bronze" / dataset
 
 

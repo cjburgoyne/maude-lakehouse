@@ -11,7 +11,7 @@ All notable changes, by release. Versions follow the milestones in the README ro
   version's manifest entry, and records each upload in a new `bronze_uploads` manifest table (ADR 0006).
 - ADR 0002 accepted: SQLite stays the working manifest; the markers rebuild it in Databricks as a view.
 
-## Changed
+### Changed
 - Storage paths (manifest, downloads, raw, bronze) are defined once, in `config.py` (ADR 0001).
 
 ## 0.1.0 - 2026-11-29
