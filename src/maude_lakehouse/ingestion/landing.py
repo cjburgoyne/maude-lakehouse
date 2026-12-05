@@ -5,6 +5,7 @@ from hashlib import sha256
 from pathlib import Path
 from zipfile import ZipFile
 
+from maude_lakehouse import config
 from maude_lakehouse.ingestion import manifest
 
 # Dataset names become folder names, so keep them to simple identifiers.
@@ -60,7 +61,7 @@ def land_file(
     file_size = source_path.stat().st_size
 
     # Build a content-addressed destination.
-    raw_dir = project_root / "data" / "raw" / dataset_name
+    raw_dir = config.raw_dir(project_root, dataset_name)
     raw_dir.mkdir(parents=True, exist_ok=True)
 
     destination = raw_dir / f"sha256-{checksum}.zip"
@@ -91,7 +92,7 @@ def land_file(
     relative_path = destination.relative_to(project_root)
 
     registration = manifest.register_landing(
-        project_root / "metadata" / "ingestion.db",
+        config.manifest_path(project_root),
         dataset_name=dataset_name,
         source_filename=source_path.name,
         source_url=source_url,

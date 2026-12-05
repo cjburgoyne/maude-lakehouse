@@ -26,6 +26,8 @@ from pathlib import Path
 
 import duckdb
 
+from maude_lakehouse import config
+
 # Role of each FDA file, by file name. Annual patterns capture the year.
 ROLES = {
     "mdrfoi": [
@@ -92,7 +94,7 @@ def _fmt(value) -> str:
 
 def find_files(project_root: Path) -> dict[str, dict]:
     """Latest parsed version of each FDA file, grouped by dataset and role. Annual files are keyed by year."""
-    with closing(sqlite3.connect(project_root / "metadata" / "ingestion.db")) as conn:
+    with closing(sqlite3.connect(config.manifest_path(project_root))) as conn:
         rows = conn.execute(
             """
             SELECT dataset_name, source_filename, max(version_id)
@@ -104,7 +106,7 @@ def find_files(project_root: Path) -> dict[str, dict]:
 
     files: dict[str, dict] = {dataset: {} for dataset in ROLES}
     for dataset, filename, version_id in rows:
-        path = project_root / "data" / "bronze" / dataset / f"version_id={version_id}" / "data.parquet"
+        path = config.bronze_dir(project_root, dataset, version_id) / "data.parquet"
         for role, pattern in ROLES.get(dataset, []):
             match = re.fullmatch(pattern, filename.lower())
             if not match:
@@ -444,7 +446,7 @@ def device_grain(r: Report, available: set[str]) -> None:
 
 def quarantined(r: Report, project_root: Path, available: set[str]) -> None:
     r.heading("8. Quarantined mdrfoi records")
-    paths = sorted((project_root / "data" / "bronze" / "mdrfoi").glob("version_id=*/quarantine.parquet"))
+    paths = sorted(config.bronze_dataset_dir(project_root, "mdrfoi").glob("version_id=*/quarantine.parquet"))
     if not paths:
         return
     sources = ", ".join(f"'{p.as_posix()}'" for p in paths)

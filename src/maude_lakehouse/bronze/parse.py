@@ -23,6 +23,7 @@ from zipfile import BadZipFile, ZipFile
 
 from tqdm import tqdm
 
+from maude_lakehouse import config
 from maude_lakehouse.bronze.reader import FormatError, read_records
 from maude_lakehouse.bronze.writer import BronzeWriter
 from maude_lakehouse.ingestion import manifest
@@ -44,7 +45,7 @@ class _LineCounter:
 def parse_version(project_root: Path, version_id: int, *, progress: bool = False) -> dict:
     """Parse one source version. Returns a summary; status is 'parsed' or 'failed'."""
     project_root = project_root.resolve()
-    db_path = _db_path(project_root)
+    db_path = config.manifest_path(project_root)
     versions = manifest.find_versions(db_path, version_ids=[version_id])
     if not versions:
         raise ValueError(f"No source version with id {version_id}")
@@ -67,7 +68,7 @@ def parse_version(project_root: Path, version_id: int, *, progress: bool = False
             with archive.open(info) as stream, _progress_bar(member, info.file_size, progress) as bar:
                 counter = _LineCounter()
                 header, records = read_records(_count_lines(stream, counter, bar))
-                out_dir = project_root / "data" / "bronze" / source["dataset_name"] / f"version_id={version_id}"
+                out_dir = config.bronze_dir(project_root, source["dataset_name"], version_id)
 
                 with BronzeWriter(
                     out_dir,
@@ -138,7 +139,7 @@ def parse_versions(
     progress: bool = False,
 ) -> list[dict]:
     """Parse the matching versions in turn. A failed version doesn't stop the rest."""
-    db_path = _db_path(project_root.resolve())
+    db_path = config.manifest_path(project_root.resolve())
     if version_ids:
         known = {v["version_id"] for v in manifest.find_versions(db_path, version_ids=version_ids)}
         missing = sorted(set(version_ids) - known)
@@ -185,10 +186,6 @@ def _progress_bar(description: str, total_bytes: int, enabled: bool) -> tqdm:
         leave=False,
         disable=None if enabled else True,
     )
-
-
-def _db_path(project_root: Path) -> Path:
-    return project_root / "metadata" / "ingestion.db"
 
 
 def _now() -> str:
