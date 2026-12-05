@@ -299,3 +299,8 @@ def test_upload_progress_bar_goes_to_stderr(project_root, capsys, monkeypatch):
     captured = capsys.readouterr()
     assert "foitext version" in captured.err
     assert captured.out == ""
+
+
+def test_marker_name_is_visible_to_databricks_readers():
+    """Databricks file readers skip names that start with "_" or ".", so read_files would never see the marker."""
+    assert not upload.MARKER.startswith(("_", "."))

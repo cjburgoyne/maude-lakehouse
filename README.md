@@ -78,7 +78,7 @@ gold        targeted dimensional models
   lineage) and `quarantine.parquet` (malformed records with their raw bytes), checks that every record and line
   is accounted for, and records headers and counts in the manifest ([ADR 0003](docs/adr/0003-bronze-layer.md)).
 - `src/maude_lakehouse/bronze/upload.py`: uploads parsed versions to the volume (only `data.parquet` and
-  `quarantine.parquet`), checks each file's size, then writes a one-line completion marker, `_upload.json`, with
+  `quarantine.parquet`), checks each file's size, then writes a one-line completion marker, `upload.json`, with
   the version's manifest entry. A re-upload removes the marker first, so a half-finished upload is never read as
   complete ([ADR 0006](docs/adr/0006-bronze-to-databricks.md)).
 - `src/maude_lakehouse/cli.py`: the `maude-lakehouse` command, with `download`, `land`, `profile`, `parse`, and
@@ -149,7 +149,7 @@ defaults, and `upload` also takes version ids and `--dataset`. In Databricks, th
 ```sql
 CREATE OR REPLACE VIEW maude_lakehouse.bronze.versions AS
 SELECT * FROM read_files(
-  '/Volumes/maude_lakehouse/bronze/files/*/*/_upload.json',
+  '/Volumes/maude_lakehouse/bronze/files/*/*/upload.json',
   format => 'json',
   partitionColumns => ''
 );
