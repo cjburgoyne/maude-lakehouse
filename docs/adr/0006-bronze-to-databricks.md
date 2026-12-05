@@ -99,3 +99,23 @@ All bronze output was uploaded and read back with `read_files`; every count matc
 - **The `upload` command's manifest record:** a new table, or a column on `source_file_versions`. Decide when
   building it.
 - **Archiving raw zips in Databricks:** worth doing for replay, or is the local raw store enough?
+
+## Update (2026-12-03): the `upload` command
+
+Step 3 of decision 3 is built, and the second open question is answered:
+
+- **Manifest record: a new table, `bronze_uploads`,** with one row per upload tied to the `parse_id` it uploaded.
+  A version re-parsed after its upload counts as pending again; a column on `source_file_versions` couldn't keep
+  that history.
+- **A completion marker.** After both Parquet files are copied and their sizes match the local ones, the upload
+  writes `_upload.json` to the version folder: the version's manifest entry (source file, SHA-256, parse counts,
+  parser version, header, file sizes) as one line of JSON. A re-upload deletes the marker first. Silver reads only
+  versions that have a marker, so a half-finished upload is never read as complete. The marker is the one file
+  besides the two Parquet files that reaches the volume.
+- **The markers are the manifest in Databricks** (ADR 0002): `maude_lakehouse.bronze.versions` is a view over
+  `read_files('.../files/*/*/_upload.json', format => 'json', partitionColumns => '')`. `partitionColumns => ''`
+  stops `read_files` from adding its own `version_id` column from the folder name.
+- **The SDK is an optional extra** (`uv sync --extra databricks`), so the core install stays small and CI tests the
+  command with a stand-in client.
+- The 42 versions uploaded with the CLI have no marker; they are uploaded again once with the command (about 35
+  minutes), so every version in the volume has one.

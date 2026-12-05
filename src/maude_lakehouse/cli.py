@@ -8,6 +8,7 @@ from zipfile import BadZipFile
 
 import httpx
 
+from maude_lakehouse.bronze import upload
 from maude_lakehouse.bronze.parse import parse_versions
 from maude_lakehouse.ingestion.download import check_file, download_file, make_client
 from maude_lakehouse.ingestion.landing import land_file
@@ -62,12 +63,37 @@ def build_parser() -> argparse.ArgumentParser:
     parse.add_argument("--dataset", help="Only versions of this dataset, e.g. device")
     parse.add_argument("--project-root", type=Path, default=Path.cwd(), help="Project root (default: current folder)")
 
+    up = commands.add_parser(
+        "upload", help="Upload parsed bronze versions to the Databricks volume (ADR 0006; needs the databricks extra)"
+    )
+    up.add_argument("version_ids", nargs="*", type=int, help="Source version ids from the manifest")
+    up.add_argument(
+        "--pending",
+        action="store_true",
+        help="Upload every parsed version not yet uploaded, or re-parsed since its last upload",
+    )
+    up.add_argument("--dataset", help="Only versions of this dataset, e.g. device")
+    up.add_argument("--dry-run", action="store_true", help="List what would be uploaded; upload nothing")
+    up.add_argument(
+        "--profile",
+        default=upload.DEFAULT_PROFILE,
+        help=f"Profile in ~/.databrickscfg (default: {upload.DEFAULT_PROFILE})",
+    )
+    up.add_argument("--volume", default=upload.DEFAULT_VOLUME, help=f"Target volume (default: {upload.DEFAULT_VOLUME})")
+    up.add_argument("--project-root", type=Path, default=Path.cwd(), help="Project root (default: current folder)")
+
     return parser
 
 
 def main(argv: list[str] | None = None) -> int:
     args = build_parser().parse_args(argv)
-    commands = {"land": run_land, "profile": run_profile, "download": run_downloads, "parse": run_parse}
+    commands = {
+        "land": run_land,
+        "profile": run_profile,
+        "download": run_downloads,
+        "parse": run_parse,
+        "upload": run_upload,
+    }
     return commands[args.command](args)
 
 
@@ -140,6 +166,39 @@ def run_parse(args: argparse.Namespace) -> int:
 
     print(json.dumps(results, indent=2))
     return 1 if any(r["status"] == "failed" for r in results) else 0
+
+
+def run_upload(args: argparse.Namespace, client: upload.VolumeClient | None = None) -> int:
+    """Upload the selected versions. Exit code 1 if any version failed or was skipped, 2 for a usage problem."""
+    if not args.version_ids and not args.pending:
+        print("Give version ids to upload, or --pending for every version not yet uploaded.", file=sys.stderr)
+        return 2
+
+    selection = {"version_ids": args.version_ids, "dataset_name": args.dataset, "pending_only": args.pending}
+    if args.dry_run:
+        rows, not_parsed = upload.select_versions(args.project_root, **selection)
+        plan = [
+            {
+                "version_id": row["version_id"],
+                "dataset": row["dataset_name"],
+                "source_filename": row["source_filename"],
+                "target": f"{args.volume.rstrip('/')}/{row['dataset_name']}/version_id={row['version_id']}",
+            }
+            for row in rows
+        ]
+        plan += [{"version_id": v, "status": "skipped", "error": "not parsed successfully"} for v in not_parsed]
+        print(json.dumps(plan, indent=2))
+        return 0
+
+    try:
+        client = client or upload.make_volume_client(args.profile)
+    except (RuntimeError, ValueError) as error:  # missing SDK, or a profile the SDK can't use
+        print(str(error), file=sys.stderr)
+        return 2
+
+    results = upload.upload_versions(args.project_root, client, volume=args.volume, progress=True, **selection)
+    print(json.dumps(results, indent=2))
+    return 1 if any(r["status"] != "uploaded" for r in results) else 0
 
 
 if __name__ == "__main__":
