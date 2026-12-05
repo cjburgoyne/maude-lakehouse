@@ -69,9 +69,8 @@ gold        targeted dimensional models
   are never duplicated, and copies atomically (temporary file, verify, rename).
 - `src/maude_lakehouse/ingestion/manifest.py`: SQLite manifest (`metadata/ingestion.db`) with one row per
   unique file content, one row per landing, one row per download check, each parsed version's header and
-  counts, and each upload. SQLite stays the landing record; each upload also writes the version's manifest entry to
+  counts, and each upload. SQLite is the working record; each upload also writes the version's manifest entry to
   the volume, so Databricks rebuilds the manifest as a view ([ADR 0002](docs/adr/0002-manifest-location.md)).
-  ([ADR 0002](docs/adr/0002-manifest-location.md), proposed).
 - `src/maude_lakehouse/profiling/source_profile.py`: profiles source zips (encoding, line endings, records
   split across lines, field counts, column shapes, header changes); its results settled the bronze design in
   [ADR 0003](docs/adr/0003-bronze-layer.md).
