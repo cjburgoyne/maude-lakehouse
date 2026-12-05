@@ -68,8 +68,9 @@ gold        targeted dimensional models
 - `src/maude_lakehouse/ingestion/landing.py`: validates a source zip, stores it by SHA-256 so identical files
   are never duplicated, and copies atomically (temporary file, verify, rename).
 - `src/maude_lakehouse/ingestion/manifest.py`: SQLite manifest (`metadata/ingestion.db`) with one row per
-  unique file content, one row per landing, one row per download check, and each parsed version's header and
-  counts. SQLite stays the landing record; processing status on Databricks is planned as its own table
+  unique file content, one row per landing, one row per download check, each parsed version's header and
+  counts, and each upload. SQLite stays the landing record; each upload also writes the version's manifest entry to
+  the volume, so Databricks rebuilds the manifest as a view ([ADR 0002](docs/adr/0002-manifest-location.md)).
   ([ADR 0002](docs/adr/0002-manifest-location.md), proposed).
 - `src/maude_lakehouse/profiling/source_profile.py`: profiles source zips (encoding, line endings, records
   split across lines, field counts, column shapes, header changes); its results settled the bronze design in
@@ -137,19 +138,19 @@ Needs a Databricks workspace (Free Edition works) with the catalog, schema, and 
 
 ```bash
 uv sync --extra databricks
-databricks auth login --profile <workspace-url> --profile maude
+databricks auth login --host <workspace-url> --profile maude
 uv run maude-lakehouse upload --pending --dry-run
 uv run maude-lakehouse upload --pending
 ```
 
-`--pending` selects every parsed record ersion not yet uploaded, or re-parsed since its last upload. Each goes to
+`--pending` selects every parsed version not yet uploaded, or re-parsed since its last upload. Each goes to
 `/Volumes/maude_lakehouse/bronze/files/<dataset>/version_id=<id>/`; `--profile` and `--volume` change the
 defaults, and `upload` also takes version ids and `--dataset`. In Databricks, the markers become the manifest:
 
 ```sql
 CREATE OR REPLACE VIEW maude_lakehouse.bronze.versions AS
 SELECT * FROM read_files(
-  'Volumes/maude_lakehouse/bronze/files/*/*/_upload.json',
+  '/Volumes/maude_lakehouse/bronze/files/*/*/_upload.json',
   format => 'json',
   partitionColumns => ''
 );
