@@ -15,6 +15,7 @@ from pathlib import Path
 import httpx
 from tqdm import tqdm
 
+from maude_lakehouse import config
 from maude_lakehouse.ingestion import manifest
 from maude_lakehouse.ingestion.landing import land_file
 
@@ -95,7 +96,7 @@ def check_file(filename: str, project_root: Path, *, client: httpx.Client) -> di
     """Report whether a file is new, changed, or unchanged since its last download. Changes nothing."""
     url = _url(filename)
     remote = _head(client, url)
-    previous = manifest.last_download(_db_path(project_root), url)
+    previous = manifest.last_download(config.manifest_path(project_root), url)
 
     if previous is None:
         status = "new"
@@ -123,7 +124,7 @@ def download_file(
     url = _url(filename)
     dataset = dataset or dataset_for(filename)
     project_root = project_root.resolve()
-    db_path = _db_path(project_root)
+    db_path = config.manifest_path(project_root)
 
     remote = _head(client, url)
     previous = manifest.last_download(db_path, url)
@@ -139,7 +140,7 @@ def download_file(
         )
         return {"filename": filename, "url": url, "status": "unchanged", "version_id": previous["version_id"]}
 
-    downloads_dir = project_root / "data" / "downloads"
+    downloads_dir = config.downloads_dir(project_root)
     downloads_dir.mkdir(parents=True, exist_ok=True)
 
     with tempfile.TemporaryDirectory(dir=downloads_dir) as temp_dir:
@@ -172,10 +173,6 @@ def _url(filename: str) -> str:
     if not FILENAME.fullmatch(filename):
         raise ValueError(f"Invalid file name (expected something like device2025.zip): {filename!r}")
     return BASE_URL + filename
-
-
-def _db_path(project_root: Path) -> Path:
-    return project_root / "metadata" / "ingestion.db"
 
 
 def _now() -> str:

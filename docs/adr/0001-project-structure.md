@@ -66,3 +66,9 @@ The decision is unchanged. Since the last update:
   now has five tables; `source_file_headers` and `bronze_parses` were added.
 - `analysis/`: scripts that query bronze to answer design questions, such as `cdc_questions.py` (ADR 0005). They
   aren't part of the pipeline or the package, which is the case the `scripts/` alternative above allows for.
+
+## Update (2026-12-04)
+
+`confi.py` now exists, as decision 3 anticipated: it defines where the manifest, downloads, raw zips, and bronze
+output live relative to the project root, so modules no longer build those paths themselves. Bronze parsing lives
+in `bronze/` rather than the `parsing/` folder sketched above.

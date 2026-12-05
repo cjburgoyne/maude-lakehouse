@@ -21,6 +21,7 @@ from typing import BinaryIO, Protocol
 
 from tqdm import tqdm
 
+from maude_lakehouse import config
 from maude_lakehouse.ingestion import manifest
 
 BRONZE_FILES = ("data.parquet", "quarantine.parquet")
@@ -95,21 +96,22 @@ def select_versions(
     pending_only: bool = False,
 ) -> tuple[list[dict], list[int]]:
     """Versions to upload, and any requested ids that can't be uploaded because they aren't parsed."""
+    db_path = config.manifest_path(project_root)
     rows = manifest.find_uploadable(
-        _db_path(project_root), version_ids=version_ids or None, dataset_name=dataset_name, pending_only=pending_only
+        db_path, version_ids=version_ids or None, dataset_name=dataset_name, pending_only=pending_only
     )
     if not version_ids:
         return rows, []
-    parsed = {row["version_id"] for row in manifest.find_uploadable(_db_path(project_root), version_ids=version_ids)}
+    parsed = {row["version_id"] for row in manifest.find_uploadable(db_path, version_ids=version_ids)}
     return rows, sorted(set(version_ids) - parsed)
 
 
 def upload_version(project_root: Path, row: dict, client: VolumeClient, *, volume: str = DEFAULT_VOLUME) -> dict:
     """Upload one parsed version (a row from manifest.find_uploadable) and record the outcome."""
     project_root = project_root.resolve()
-    db_path = _db_path(project_root)
+    db_path = config.manifest_path(project_root)
     version_id, dataset = row["version_id"], row["dataset_name"]
-    local_dir = project_root / "data" / "bronze" / dataset / f"version_id={version_id}"
+    local_dir = config.bronze_dir(project_root, dataset, version_id)
     target = f"{volume.rstrip('/')}/{dataset}/version_id={version_id}"
     started_at = _now()
     sizes: dict[str, int] = {}
@@ -197,10 +199,6 @@ def _marker(db_path: Path, row: dict, sizes: dict[str, int]) -> dict:
 def _as_stream(marker: dict) -> BinaryIO:
     """One line of JSON: read_files reads JSON Lines by default."""
     return BytesIO((json.dumps(marker, separators=(",", ":")) + "\n").encode("utf-8"))
-
-
-def _db_path(project_root: Path) -> Path:
-    return project_root / "metadata" / "ingestion.db"
 
 
 def _now() -> str:
