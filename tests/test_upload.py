@@ -118,6 +118,8 @@ def test_marker_is_one_line_with_the_manifest_entry(project_root):
     assert entry["source_filename"] == "foitextadd.zip"
     assert (entry["records_read"], entry["bronze_rows"], entry["quarantine_rows"]) == (2, 2, 0)
     assert entry["header"] == [{"member": "foitextadd.txt", "columns": ["MDR_REPORT_KEY", "TEXT"]}]
+    assert [f["name"] for f in entry["files"]] == list(upload.BRONZE_FILES)
+    assert "processing_status" not in entry
 
 
 def test_upload_is_recorded_and_no_longer_pending(project_root):
@@ -144,10 +146,10 @@ def test_reupload_replaces_the_files(project_root):
     assert len(uploads(project_root)) == 2
 
 
-def test_reparsed_version_id_pending_again(project_root):
+def test_reparsed_version_is_pending_again(project_root):
     version_id = parsed(project_root)
     volume = FakeVolume()
-    upload.upload_versions(project_root, volume, version_ids=[version_id])
+    upload.upload_versions(project_root, volume, pending_only=True)
 
     parse_version(project_root, version_id)
 
@@ -222,7 +224,7 @@ def test_upload_command_prints_json_and_sets_exit_code(project_root, capsys):
 
 def test_dry_run_uploads_nothing(project_root, capsys, monkeypatch):
     version_id = parsed(project_root)
-    monkeypatch.setattr(upload, "make_volume_client", lambda profile: pytest.fail("dry run mad a client"))
+    monkeypatch.setattr(upload, "make_volume_client", lambda profile: pytest.fail("dry run made a client"))
 
     assert main(["upload", "--pending", "--dry-run", "--project-root", str(project_root)]) == 0
 

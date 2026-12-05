@@ -77,7 +77,7 @@ def build_parser() -> argparse.ArgumentParser:
     up.add_argument(
         "--profile",
         default=upload.DEFAULT_PROFILE,
-        help=f"Profile in ~/.dadtabrickscfg (default: {upload.DEFAULT_PROFILE})",
+        help=f"Profile in ~/.databrickscfg (default: {upload.DEFAULT_PROFILE})",
     )
     up.add_argument("--volume", default=upload.DEFAULT_VOLUME, help=f"Target volume (default: {upload.DEFAULT_VOLUME})")
     up.add_argument("--project-root", type=Path, default=Path.cwd(), help="Project root (default: current folder)")
