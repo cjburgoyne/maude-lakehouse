@@ -40,7 +40,7 @@ Option 3, with the Databricks side built from the uploads themselves:
 
 1. **SQLite stays the working manifest** for every step that runs outside Databricks: download, land, profile,
    parse, and upload. Those steps never need a connection to Databricks, except `upload` itself.
-2. **Each upload publishes the version's manifest entry** to the volume as a one-line `_upload.json` marker
+2. **Each upload publishes the version's manifest entry** to the volume as a one-line `upload.json` marker
    (ADR 0006, update of 2026-12-03). A view over the markers, `maude_lakehouse.bronze.versions`, is the manifest
    in Databricks: which versions exist, where they came from, and their parse counts.
 3. **Silver keeps its own processing record,** the batch control table in ADR 0005. Silver writes it; nothing

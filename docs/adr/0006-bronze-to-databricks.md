@@ -119,3 +119,12 @@ Step 3 of decision 3 is built, and the second open question is answered:
   command with a stand-in client.
 - The 42 versions uploaded with the CLI have no marker; they are uploaded again once with the command (about 35
   minutes), so every version in the volume has one.
+
+## Correction (2026-12-05): the marker's name
+
+The first real run of `upload` showed that `read_files` can't see `_upload.json`: Databricks file readers skip
+file names that start with `_` or `.` (the convention behind Spark's `_SUCCESS` files), even when the path names
+the file exactly, so the `bronze.versions` view failed with `CF_FAILED_TO_INFER_SCHEMA`. A copy of one marker
+without the underscore read correctly. The marker is now `upload.json`, and the view reads
+`.../files/*/*/upload.json`. The 45 markers written before the rename were copied to the new name in place, and the
+old ones deleted, without re-uploading the Parquet files.
