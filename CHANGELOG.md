@@ -2,6 +2,15 @@
 
 All notable changes, by release. Versions follow the milestones in the README roadmap.
 
+## Unreleased
+
+### Added
+
+- `upload`: copies parsed bronze versions to a Databricks Unity Catalog volume with the Databricks SDK (optional
+  extra: `uv sync --extra databricks`), checks each file's size, writes a `_upload.json` completion marker with the
+  version's manifest entry, and records each upload in a new `bronze_uploads` manifest table (ADR 0006).
+- ADR 0002 accepted: SQLite stays the working manifest; the markers rebuild it in Databricks as a view.
+
 ## 0.1.0 - 2026-11-29
 
 The M0 spike: download, landing, profiling, and bronze for the `mdrfoi`, `device`, and `foitext` file families.

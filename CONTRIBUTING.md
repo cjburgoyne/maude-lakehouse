@@ -13,7 +13,9 @@ uv run prek run --all-files # the same hooks CI runs
 
 Run the CLI with `uv run maude-lakehouse --help`.
 
-CI installs with `uv sync --locked`, so commit `uv.lock` whenever `pyproject.toml` changes.
+CI installs with `uv sync --locked`, so commit `uv.lock` whenever `pyproject.toml` changes. The `upload` command
+needs the optional Databricks SDK (`uv sync --extra databricks`); CI doesn't install it, and the tests use a
+stand-in client.
 
 ## Branches and pull requests
 
