@@ -4,7 +4,7 @@ For each version, the upload:
  1. removes the version's completion marker, so a half-finished re-upload is never read as complete;
  2. copies data.parquet and quarantine.parquet, and nothing else, replacing any earlier copies;
  3. checks that each remote file has the same size as the local one;
- 4. writes the completion marker, _upload.json: the version's manifest entry (source file, parse_counts, header)
+ 4. writes the completion marker, _upload.json: the version's manifest entry (source file, parse counts, header)
     on one line, so Databricks can read every marker with read_files and rebuild the manifest as a view;
  5. records the upload in the manifest's bronze_uploads table.
 
