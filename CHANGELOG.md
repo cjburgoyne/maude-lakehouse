@@ -17,7 +17,7 @@ All notable changes, by release. Versions follow the milestones in the README ro
 
 ### Fixed
 
-- the upload marker is `upload.json`, not `_upload.json`: Databricks file readers skip names starting with
+- The upload marker is `upload.json`, not `_upload.json`: Databricks file readers skip names starting with
   `_`, so `read_files` couldn't see the markers (ADR 0006 correction).
 
 ## 0.1.0 - 2026-11-29

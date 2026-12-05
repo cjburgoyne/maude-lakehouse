@@ -25,7 +25,7 @@ from maude_lakehouse import config
 from maude_lakehouse.ingestion import manifest
 
 BRONZE_FILES = ("data.parquet", "quarantine.parquet")
-MARKER = "upload.json"
+MARKER = "upload.json"  # not "_upload.json": Databricks file readers skip names starting with "_" or "."
 DEFAULT_VOLUME = "/Volumes/maude_lakehouse/bronze/files"
 DEFAULT_PROFILE = "maude"
 
