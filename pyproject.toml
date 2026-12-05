@@ -15,6 +15,10 @@ dependencies = [
     "tqdm>=4.70.1",
 ]
 
+[project.optional-dependencies]
+databricks = [
+    "databricks-sdk>=0.172.0",  # upload command (ADR 0006)
+]
 [project.scripts]
 maude-lakehouse = "maude_lakehouse.cli:main"
 
