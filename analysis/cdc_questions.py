@@ -18,7 +18,6 @@ CDC Questions:
 """
 
 import argparse
-import re
 import sqlite3
 import sys
 from contextlib import closing
@@ -26,31 +25,9 @@ from pathlib import Path
 
 import duckdb
 
-from maude_lakehouse import config
+from maude_lakehouse import config, families
 
-# Role of each FDA file, by file name. Annual patterns capture the year.
-ROLES = {
-    "mdrfoi": [
-        ("history", r"mdrfoithru(\d{4})\.zip"),
-        ("current", r"mdrfoi\.zip"),
-        ("add", r"mdrfoiadd\.zip"),
-        ("change", r"mdrfoichange\.zip"),
-    ],
-    "device": [
-        ("history", r"foidevthru(\d{4})\.zip"),
-        ("annual", r"(?:foidev|device)(\d{4})\.zip"),
-        ("current", r"device\.zip"),
-        ("add", r"deviceadd\.zip"),
-        ("change", r"devicechange\.zip"),
-    ],
-    "foitext": [
-        ("history", r"foitextthru(\d{4})\.zip"),
-        ("annual", r"foitext(\d{4})\.zip"),
-        ("current", r"foitext\.zip"),
-        ("add", r"foitextadd\.zip"),
-        ("change", r"foitextchange\.zip"),
-    ],
-}
+DATASETS = families.CORE_DATASETS
 KEY = "MDR_REPORT_KEY"
 TEXT_KEY = "MDR_TEXT_KEY"
 
@@ -104,18 +81,19 @@ def find_files(project_root: Path) -> dict[str, dict]:
             """
         ).fetchall()
 
-    files: dict[str, dict] = {dataset: {} for dataset in ROLES}
+    files: dict[str, dict] = {dataset: {} for dataset in DATASETS}
     for dataset, filename, version_id in rows:
+        if dataset not in files:
+            continue
+        try:
+            family = families.classify(filename)
+        except ValueError:
+            continue
         path = config.bronze_dir(project_root, dataset, version_id) / "data.parquet"
-        for role, pattern in ROLES.get(dataset, []):
-            match = re.fullmatch(pattern, filename.lower())
-            if not match:
-                continue
-            if role == "annual":
-                files[dataset].setdefault("annual", {})[int(match.group(1))] = path
-            else:
-                files[dataset][role] = path
-            break
+        if family.role == "annual":
+            files[dataset].setdefault("annual", {})[family.year] = path
+        else:
+            files[dataset][family.role] = path
     return files
 
 
@@ -147,7 +125,7 @@ def views(r: Report) -> set[str]:
 def inventory(r: Report, available: set[str]) -> None:
     r.heading("1. File inventory")
     rows = []
-    for dataset in ROLES:
+    for dataset in DATASETS:
         for role in ("history", "annual", "current", "add", "change"):
             view = f"{dataset}_{role}"
             if view not in available:

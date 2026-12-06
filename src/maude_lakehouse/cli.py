@@ -8,6 +8,7 @@ from zipfile import BadZipFile
 
 import httpx
 
+from maude_lakehouse import families
 from maude_lakehouse.bronze import upload
 from maude_lakehouse.bronze.parse import parse_versions
 from maude_lakehouse.ingestion.download import check_file, download_file, make_client
@@ -43,7 +44,13 @@ def build_parser() -> argparse.ArgumentParser:
     download = commands.add_parser(
         "download", help="Download FDA files and land them, skipping files the server reports unchanged"
     )
-    download.add_argument("filenames", nargs="+", help="FDA file names, e.g. deviceadd.zip mdrfoiadd.zip")
+    download.add_argument("filenames", nargs="*", help="FDA file names, e.g. deviceadd.zip mdrfoiadd.zip")
+    download.add_argument(
+        "--set",
+        dest="file_set",
+        choices=sorted(families.FILE_SETS),
+        help="A named set of files, e.g. monthly (current, Add, and Change for mdrfoi, device, foitext)",
+    )
     download.add_argument("--dataset", help="Dataset name for all files (default: inferred from each file name)")
     download.add_argument("--force", action="store_true", help="Download even if the server reports no change")
     download.add_argument(
@@ -123,6 +130,12 @@ def run_profile(args: argparse.Namespace) -> int:
 
 def run_downloads(args: argparse.Namespace) -> int:
     """Process each file in turn. One failure doesn't stop the rest, but makes the exit code 1."""
+    filenames = list(args.filenames) + (families.file_set(args.file_set) if args.file_set else [])
+    filenames = list(dict.fromkeys(filenames))  # a file named twice is processed once, in first-seen order
+    if not filenames:
+        print("Give FDA file names to download, or --set (for example --set monthly).", file=sys.stderr)
+        return 2
+
     results = []
     with make_client() as client:
         for filename in args.filenames:

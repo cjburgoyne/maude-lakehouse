@@ -9,7 +9,7 @@ from zipfile import ZipFile
 import httpx
 import pytest
 
-from maude_lakehouse import cli
+from maude_lakehouse import cli, families
 from maude_lakehouse.ingestion.download import check_file, dataset_for, download_file
 
 LAST_MODIFIED = "Wed, 18 Nov 2026 00:03:33 GMT"
@@ -280,3 +280,15 @@ def test_download_progress_bar_goes_to_stderr(fda, project_root, capsys, monkeyp
     assert result["status"] == "downloaded"
     assert "deviceadd.zip" in captured.err
     assert captured.out == ""
+
+
+def test_download_command_with_a_file_set(fda, project_root, monkeypatch, capsys):
+    for name in families.file_set("monthly"):
+        fda.publish(name, zip_bytes())
+    monkeypatch.setattr(cli, "make_client", fda.client)
+
+    exit_code = cli.main(["download", "--set", "monthly", "--check-only", "--project-root", str(project_root)])
+
+    results = json.loads(capsys.readouterr().out)
+    assert exit_code == 0
+    assert [r["filename"] for r in results] == families.file_set("monthly")
