@@ -138,7 +138,7 @@ def run_downloads(args: argparse.Namespace) -> int:
 
     results = []
     with make_client() as client:
-        for filename in args.filenames:
+        for filename in filenames:
             try:
                 if args.check_only:
                     result = check_file(filename, args.project_root, client=client)

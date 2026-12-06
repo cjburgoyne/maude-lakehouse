@@ -3,11 +3,11 @@
 One place for the naming rules that download, analysis, and silver all need (ADR 0005 treats each role
 differently). Roles:
 
-- history: a cumulative file through a year (mdrfoithru2025.zip, foitextthru1995.zip)
-- annual: one year's records (device2025.zip, foitext2024.zip, foidev1998.zip)
-- current: the current year so far (mdrfoi.zip, device.zip)
-- add / change: the monthly Add and Change files (deviceadd.zip, mdrfoichange.zip)
-- lookup: a code table (deviceproblemcodes2025.zip)
+ - history: a cumulative file through a year (mdrfoithru2025.zip, foitextthru1995.zip)
+ - annual: one year's records (device2025.zip, foitext2024.zip, foidev1998.zip)
+ - current: the current year so far (mdrfoi.zip, device.zip)
+ - add / change: the monthly Add and Change files (deviceadd.zip, mdrfoichange.zip)
+ - lookup: a code table (deviceproblemcodes2025.zip)
 
 The problem-code files follow the same naming, but how foidevproblem.zip relates to foidevproblem_thru2025.zip (and
 the patient pair) is still an open question in the spike notes, so treat their roles as provisional.
@@ -65,7 +65,7 @@ class FileFamily:
 
 
 def classify(filename: str) -> FileFamily:
-    """Dataset, role, and year for an FDA file name, e.g. device20205.zip -> (device, annual, 20205)."""
+    """Dataset, role, and year for an FDA file name, e.g. device20205.zip -> (device, annual, 2025)."""
     name = filename.lower()
     for pattern, dataset, role in _RULES:
         match = pattern.fullmatch(name)
