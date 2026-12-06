@@ -9,9 +9,9 @@ All notable changes, by release. Versions follow the milestones in the README ro
 - `families.py`: one classifier for FDA file names (dataset, role, year), used by `download` and the CDC analysis,
   and ready for silver (ADR 0005).
 - `download --set monthly`: the current-year, Add, and Change files for the three core families, without typing
-  them out
+  them out.
 
-## Changed
+### Changed
 
 - Inferring a file's dataset now requires a known FDA file name rather than a matching prefix; for anything new,
   pass `--dataset`.
