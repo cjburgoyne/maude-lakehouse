@@ -65,6 +65,8 @@ gold        targeted dimensional models
 - `src/maude_lakehouse/ingestion/download.py`: checks each FDA file with a `HEAD` request and downloads it only
   if the server reports a change since the last download; checks that the whole file arrived, then lands it
   ([ADR 0004](docs/adr/0004-download-change-detection.md)).
+- `src/maude_lakehouse/families.py`: the FDA file-naming rules in one place: each file's dataset, role (history,
+  annual, current, Add, Change, lookup), and year, plus named file sets such as `monthly`.
 - `src/maude_lakehouse/ingestion/landing.py`: validates a source zip, stores it by SHA-256 so identical files
   are never duplicated, and copies atomically (temporary file, verify, rename).
 - `src/maude_lakehouse/ingestion/manifest.py`: SQLite manifest (`metadata/ingestion.db`) with one row per
@@ -120,8 +122,8 @@ Check whether FDA files have changed, download and land them, profile what was l
 bronze:
 
 ```bash
-uv run maude-lakehouse download deviceadd.zip mdrfoiadd.zip --check-only
-uv run maude-lakehouse download deviceadd.zip mdrfoiadd.zip
+uv run maude-lakehouse download --set monthly --check-only
+uv run maude-lakehouse download --set monthly
 uv run maude-lakehouse profile data/raw/device/sha256-*.zip
 uv run maude-lakehouse parse --pending
 ```
@@ -129,6 +131,8 @@ uv run maude-lakehouse parse --pending
 Downloads land in `data/raw/<dataset>/`, bronze output goes to `data/bronze/<dataset>/version_id=<id>/`, the
 manifest is `metadata/ingestion.db`, and profile reports are written to `metadata/profiles/`. Git ignores all of
 them. `parse` also takes version ids (to reparse, which replaces that version's output) and `--dataset`.
+`--set monthly` is the nine files FDA republishes each month for `mdrfoi`, `device`, and `foitext` (current year,
+Add, and Change); `download` also takes file names, alone or alongside a set.
 
 ### Upload bronze to Databricks
 

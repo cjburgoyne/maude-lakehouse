@@ -15,7 +15,7 @@ from pathlib import Path
 import httpx
 from tqdm import tqdm
 
-from maude_lakehouse import config
+from maude_lakehouse import config, families
 from maude_lakehouse.ingestion import manifest
 from maude_lakehouse.ingestion.landing import land_file
 
@@ -23,19 +23,8 @@ BASE_URL = "https://www.accessdata.fda.gov/MAUDE/ftparea/"
 CHUNK_SIZE = 1024 * 1024
 FILENAME = re.compile(r"^[a-z0-9_]+\.zip$")
 
+
 # File name prefix -> dataset. More specific prefixes come first.
-DATASETS = [
-    (re.compile(r"^patientproblemcodes\d"), "patient_problem_codes"),
-    (re.compile(r"^patientproblemcode"), "patient_problem"),
-    (re.compile(r"^deviceproblemcodes"), "device_problem_codes"),
-    (re.compile(r"^foidevproblem"), "device_problem"),
-    (re.compile(r"^mdrfoi"), "mdrfoi"),
-    (re.compile(r"^patient"), "patient"),
-    (re.compile(r"^foitext"), "foitext"),
-    (re.compile(r"^(foidev|device)"), "device"),
-]
-
-
 @dataclass(frozen=True)
 class RemoteFile:
     """What the server says about a file."""
@@ -86,10 +75,7 @@ def make_client() -> httpx.Client:
 
 def dataset_for(filename: str) -> str:
     """Map an FDA file name to its dataset, e.g. device2025.zip -> device."""
-    for pattern, dataset in DATASETS:
-        if pattern.match(filename):
-            return dataset
-    raise ValueError(f"Unknown MAUDE file family: {filename!r} (pass a dataset explicitly)")
+    return families.classify(filename).dataset
 
 
 def check_file(filename: str, project_root: Path, *, client: httpx.Client) -> dict:

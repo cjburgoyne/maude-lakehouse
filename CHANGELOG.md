@@ -2,6 +2,20 @@
 
 All notable changes, by release. Versions follow the milestones in the README roadmap.
 
+## Unreleased
+
+### Added
+
+- `families.py`: one classifier for FDA file names (dataset, role, year), used by `download` and the CDC analysis,
+  and ready for silver (ADR 0005).
+- `download --set monthly`: the current-year, Add, and Change files for the three core families, without typing
+  them out.
+
+### Changed
+
+- Inferring a file's dataset now requires a known FDA file name rather than a matching prefix; for anything new,
+  pass `--dataset`.
+
 ## 0.2.0 - 2026-12-05
 
 M1: bronze in Databricks. The `upload` command copies parsed bronze to a Unity Catalog volume and

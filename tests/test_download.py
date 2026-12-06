@@ -9,7 +9,7 @@ from zipfile import ZipFile
 import httpx
 import pytest
 
-from maude_lakehouse import cli
+from maude_lakehouse import cli, families
 from maude_lakehouse.ingestion.download import check_file, dataset_for, download_file
 
 LAST_MODIFIED = "Wed, 18 Nov 2026 00:03:33 GMT"
@@ -280,3 +280,34 @@ def test_download_progress_bar_goes_to_stderr(fda, project_root, capsys, monkeyp
     assert result["status"] == "downloaded"
     assert "deviceadd.zip" in captured.err
     assert captured.out == ""
+
+
+def test_download_command_with_a_file_set(fda, project_root, monkeypatch, capsys):
+    for name in families.file_set("monthly"):
+        fda.publish(name, zip_bytes())
+    monkeypatch.setattr(cli, "make_client", fda.client)
+
+    exit_code = cli.main(["download", "--set", "monthly", "--check-only", "--project-root", str(project_root)])
+
+    results = json.loads(capsys.readouterr().out)
+    assert exit_code == 0
+    assert [r["filename"] for r in results] == families.file_set("monthly")
+    assert {r["status"] for r in results} == {"new"}
+
+
+def test_download_command_merges_names_and_set_without_repeats(fda, project_root, monkeypatch, capsys):
+    for name in [*families.file_set("monthly"), "device2025.zip"]:
+        fda.publish(name, zip_bytes())
+    monkeypatch.setattr(cli, "make_client", fda.client)
+
+    args = ["download", "device2025.zip", "deviceadd.zip", "--set", "monthly", "--check-only"]
+    cli.main([*args, "--project-root", str(project_root)])
+
+    names = [r["filename"] for r in json.loads(capsys.readouterr().out)]
+    assert names[:2] == ["device2025.zip", "deviceadd.zip"]
+    assert len(names) == len(set(names)) == 10
+
+
+def test_download_command_needs_names_or_a_set(project_root, capsys):
+    assert cli.main(["download", "--project-root", str(project_root)]) == 2
+    assert "--set" in capsys.readouterr().err
