@@ -65,7 +65,7 @@ class FileFamily:
 
 
 def classify(filename: str) -> FileFamily:
-    """Dataset, role, and year for an FDA file name, e.g. device20205.zip -> (device, annual, 2025)."""
+    """Dataset, role, and year for an FDA file name, e.g. device2025.zip -> (device, annual, 2025)."""
     name = filename.lower()
     for pattern, dataset, role in _RULES:
         match = pattern.fullmatch(name)

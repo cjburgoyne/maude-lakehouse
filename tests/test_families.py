@@ -1,4 +1,4 @@
-"""Tests for maude_lakehouse.faimilies: FDA file names to dataset, role, and year."""
+"""Tests for maude_lakehouse.families: FDA file names to dataset, role, and year."""
 
 import pytest
 
