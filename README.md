@@ -40,15 +40,15 @@ event reports. It is a realistic data engineering problem:
 **Zero recurring cost.** Everything runs on options that stay free: Databricks Free Edition, GitHub (code, CI, and
 releases), and a laptop. That shapes the design, deliberately:
 
- - Free Edition can't download from FDA, so downloading and bronze parsing run outside Databricks, and bronze is
-   uploaded to a Unity Catalog volume ([ADR 0006](docs/adr/0006-bronze-to-databricks.md)).
- - The manifest is SQLite in the project folder, not a hosted database
-   ([ADR 0002](docs/adr/0002-manifest-location.md)).
- - Runs are CLI commands, not a managed scheduler or cloud functions.
+- Free Edition can't download from FDA, so downloading and bronze parsing run outside Databricks, and bronze is
+  uploaded to a Unity Catalog volume ([ADR 0006](docs/adr/0006-bronze-to-databricks.md)).
+- The manifest is SQLite in the project folder, not a hosted database
+  ([ADR 0002](docs/adr/0002-manifest-location.md)).
+- Runs are CLI commands, not a managed scheduler or cloud functions.
 
 The questions this usually raises:
 
- - **Why not just download straight into Databricks?** Free Edition can't reach FDAs servers.
+ - **Why not just download straight into Databricks?** Free Edition can't reach FDA's servers.
  - **Why not S3, DynamoDB, or Lambda?** They aren't free; every component here stays free.
  - **Why SQLite?** One writer and no service to run; Databricks gets its own manifest view
    ([ADR 0002](docs/adr/0002-manifest-location.md)).
@@ -209,7 +209,7 @@ constraint ([ADR 0007](docs/adr/0007-zero-recurring-cost.md)).
 - **M2, a silver and gold slice:** type checking with ty and coverage reporting; then one family end to end with
   idempotent monthly Add/Change merges ([ADR 0005](docs/adr/0005-silver-add-change.md), proposed), dbt tests,
   one gold mart, and a sample query.
-- **M3, automation:** a `maude-lakehouse run` command and a scheduled GitHub Actions workflow with retires, run
+- **M3, automation:** a `maude-lakehouse run` command and a scheduled GitHub Actions workflow with retries, run
   history, and a run summary; a status command; manifest migrations and backup; a SQL bootstrap and an Asset
   Bundle for the silver job.
 - **M4, hardening:** a live smoke test, supply-chain checks, input hardening, and the remaining families
