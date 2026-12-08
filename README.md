@@ -4,10 +4,13 @@
 A lakehouse for the FDA's MAUDE medical device adverse event data. Raw public files are landed unchanged and
 parsed into a source-preserving bronze layer; typed silver tables and targeted gold models on Databricks are next.
 
-**Status:** early. Downloading with change detection, file landing (checksums, content-addressed storage,
-manifest), source profiling, and the bronze parser are in place and have been run on 89 million records
+**Status:** early, at zero recurring cost. M0 (spike) and M1 (bronze in Databricks, `v0.2.0`) are done; M2, a
+first silver and gold slice, is next (see the [roadmap](#roadmap)).
+
+Downloading with change detection, file landing (checksums, content-addressed storage, manifest), source
+profiling, and the bronze parser are in place and have been run on 89 million records
 ([spike report](docs/spike-report.md)), and all of bronze is loaded into Databricks
-([ADR 0006](docs/adr/0006-bronze-to-databricks.md)). Next: the silver layer.
+([ADR 0006](docs/adr/0006-bronze-to-databricks.md)).
 
 ## What this demonstrates
 
@@ -31,6 +34,31 @@ event reports. It is a realistic data engineering problem:
 - Historical files split differently by file family (cumulative files for some, one file per year for others)
 - Monthly "Add" and "Change" files that both update existing reports and add new child records, so loading
   them correctly is a change data capture problem, not an append
+
+## Constraints
+
+**Zero recurring cost.** Everything runs on options that stay free: Databricks Free Edition, GitHub (code, CI, and
+releases), and a laptop. That shapes the design, deliberately:
+
+ - Free Edition can't download from FDA, so downloading and bronze parsing run outside Databricks, and bronze is
+   uploaded to a Unity Catalog volume ([ADR 0006](docs/adr/0006-bronze-to-databricks.md)).
+ - The manifest is SQLite in the project folder, not a hosted database
+   ([ADR 0002](docs/adr/0002-manifest-location.md)).
+ - Runs are CLI commands, not a managed scheduler or cloud functions.
+
+The questions this usually raises:
+
+ - **Why not just download straight into Databricks?** Free Edition can't reach FDAs servers.
+ - **Why not S3, DynamoDB, or Lambda?** They aren't free; every component here stays free.
+ - **Why SQLite?** One writer and no service to run; Databricks gets its own manifest view
+   ([ADR 0002](docs/adr/0002-manifest-location.md)).
+ - **Why no orchestrator?** It's next: a `run` command on a GitHub Actions schedule (M3 in the
+   [roadmap](#roadmap)).
+
+Some things you might expect here aren't built yet but will be, within the constraint: silver, gold with dbt,
+and an end-to-end `run` command on a schedule (see the [roadmap](#roadmap)). Others are left out because they
+cost money. [ADR 0007](docs/adr/0007-zero-recurring-cost.md) describes each area in three stages: today, next
+(still free), and at scale or with a budget.
 
 ## Data source
 
@@ -87,8 +115,9 @@ gold        targeted dimensional models
   `upload` subcommands.
 - `analysis/cdc_questions.py`: answers the change data capture questions by querying bronze with DuckDB; prints
   aggregates only.
-- Databricks: all bronze output (42 versions, 89.2 million records) is in a Unity Catalog volume, read with
-  `read_files` and verified against the local counts ([ADR 0006](docs/adr/0006-bronze-to-databricks.md)).
+- Databricks: all bronze for `mdrfoi`, `device`, and `foitext` (45 versions, including the December 2026 files)
+  is in a Unity Catalog volume. A view over the upload markers lists every version, and its bronze and quarantine
+  counts match the local manifest ([ADR 0006](docs/adr/0006-bronze-to-databricks.md)).
 - `docs/`: the [spike report](docs/spike-report.md) and [ADRs](docs/adr/); release notes are in
   [`CHANGELOG.md`](CHANGELOG.md).
 
@@ -170,13 +199,21 @@ Design decisions are recorded in [`docs/adr/`](docs/adr/); conventions are in
 
 ## Roadmap
 
-1. Spike: download and profile the core file families; document what's actually in the files (done:
-   [spike report](docs/spike-report.md))
-2. Bronze layer with quarantine and lineage (done for `mdrfoi`, `device`, and `foitext`, and loaded into
-   Databricks)
-3. Silver layer with idempotent monthly Add/Change merges ([ADR 0005](docs/adr/0005-silver-add-change.md),
-   proposed), plus patient and problem-code files
-4. Gold models with dbt tests
+Milestones are ordered; dates aren't fixed. Each is a coherent, testable slice, all within the zero-cost
+constraint ([ADR 0007](docs/adr/0007-zero-recurring-cost.md)).
+
+- **M0, spike (done, `v0.1.0`):** download and profile the core file families; document what's actually in the
+  files ([spike report](docs/spike-report.md)).
+- **M1, bronze in Databricks (done, `v0.2.0`):** bronze with quarantine and lineage for `mdrfoi`, `device`, and
+  `foitext`, uploaded with the `upload` command and verified against the local manifest.
+- **M2, a silver and gold slice:** type checking with ty and coverage reporting; then one family end to end with
+  idempotent monthly Add/Change merges ([ADR 0005](docs/adr/0005-silver-add-change.md), proposed), dbt tests,
+  one gold mart, and a sample query.
+- **M3, automation:** a `maude-lakehouse run` command and a scheduled GitHub Actions workflow with retires, run
+  history, and a run summary; a status command; manifest migrations and backup; a SQL bootstrap and an Asset
+  Bundle for the silver job.
+- **M4, hardening:** a live smoke test, supply-chain checks, input hardening, and the remaining families
+  (patient and problem codes).
 
 ## License
 
