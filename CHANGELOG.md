@@ -16,6 +16,11 @@ All notable changes, by release. Versions follow the milestones in the README ro
 - Inferring a file's dataset now requires a known FDA file name rather than a matching prefix; for anything new,
   pass `--dataset`.
 
+### Documentation
+
+- ADR 0007 and a README "Constraints" section: the zero-recurring-cost constraint, and each part of the design
+  in three stages (today, next while still free, and at scale or with a budget).
+
 ## 0.2.0 - 2026-12-05
 
 M1: bronze in Databricks. The `upload` command copies parsed bronze to a Unity Catalog volume and
