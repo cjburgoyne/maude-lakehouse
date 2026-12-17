@@ -42,8 +42,11 @@ extend-select = ["I", "B", "UP", "SIM", "RUF", "PT", "BLE", "E501"]
 
 [dependency-groups]
 dev = [
+    "duckdb>=1.4.0",  #analysis/cdc_questions.py
     "ipykernel>=7.4.0",
     "prek>=0.5.11",
     "pytest>=9.2.0",
+    "pytest-cov>=7.0.0",
     "ruff>=0.17.6",
+    "ty>=1.2.0",
 ]

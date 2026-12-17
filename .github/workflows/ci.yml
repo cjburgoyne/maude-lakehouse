@@ -23,16 +23,18 @@ jobs:
           enable-cache: true
 
       # Fails if uv.lock is out of date with pyproject.toml. Python version comes from .python-version.
+      # The databricks extra lets ty resolve the SDK imports and runs the SDK adapter test.
       - name: Install dependencies
-        run: uv sync --locked
+        run: uv sync --locked --extra databricks
 
-      - name: Lint and format (prek hooks)
+      - name: Lint, format, and type check (prek hooks)
         run: uv run prek run --all-files --show-diff-on-failure
 
-      - name: Tests
-        run: uv run pytest
+      - name: Tests with coverage
+        run: uv run pytest --cov --cov-report=term
 
-  # The bronze writer has Windows-specific rename logic
+  # The bronze writer has Windows-specific rename logic. No databricks extra here, so the stand-in client path is
+  # what's tested.
   tests-windows:
     runs-on: windows-latest
     steps:
