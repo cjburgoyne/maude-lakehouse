@@ -15,8 +15,8 @@ Run the CLI with `uv run maude-lakehouse --help`.
 
 CI installs with `uv sync --locked`, so commit `uv.lock` whenever `pyproject.toml` changes. Type checking (ty) runs
 as a prek hook; coverage is reported in CI (`uv run pytest --cov` locally). The `upload` command
-needs the optional Databricks SDK (`uv sync --extra databricks`); CI doesn't install it, and the tests use a
-stand-in client.
+needs the optional Databricks SDK (`uv sync --extra databricks`). The Linux CI job installs it, so the SDK adapter
+test rusn there; the Windows job doesn't, so the stand-in client path is tested too.
 
 ## Branches and pull requests
 
@@ -43,7 +43,7 @@ Notebooks are for exploration only, in `notebooks/` (none yet), with outputs str
 `uvx nbstripout notebooks/*.ipynb`). Logic that works moves into the package with tests.
 
 Scripts in `analysis/` answer design questions by querying bronze, for example
-`uv run --with duckdb python analysis/cdc_questions.py`. Their output is aggregates only (counts, date ranges,
+`uv run python analysis/cdc_questions.py` (DuckDB is in the dev group). Their output is aggregates only (counts, date ranges,
 column names), never row values, so it can be shared.
 
 ## Decisions

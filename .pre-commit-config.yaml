@@ -16,7 +16,7 @@ repos:
     - id: check-added-large-files
       args: [--maxkb=1000, --enforce-all]  # --enforce-all so CI checks every file, not just newly staged ones
 
-# ty runs from the project environment, so it sees the real dependencies (that databricks extra included).
+# ty runs from the project environment, so it sees the real dependencies (the databricks extra included).
 - repo: local
   hooks:
     - id: ty
