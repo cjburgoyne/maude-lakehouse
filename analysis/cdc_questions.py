@@ -2,11 +2,10 @@
 
 Run from the project root after `maude-lakehouse parse`:
 
-    uv run --with duckdb python analysis/cdc_questions.py > metadata/cdc_findings.md
+    uv run python analysis/cdc_questions.py > metadata/cdc_findings.md
 
 Prints a Markdown report of counts, date ranges, and column names only: no narrative text, names, addresses, or
-report keys, so the output can be shared. DuckDB is not a project dependency; `--with duckdb` adds it for this
-run only.
+report keys, so the output can be shared. DuckDB is in the project's dev dependency group.
 
 CDC Questions:
  1. Are Add/Change files for one month or cumulative?

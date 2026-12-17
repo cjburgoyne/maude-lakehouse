@@ -16,6 +16,12 @@ All notable changes, by release. Versions follow the milestones in the README ro
 - Inferring a file's dataset now requires a known FDA file name rather than a matching prefix; for anything new,
   pass `--dataset`.
 
+### Development
+
+- Type checking with ty as a prek hook; coverage (with branches) reported in CI; Dependabot for uv, GitHub Actions,
+  and pre-commit hooks. The Linux CI job installs the databricks extra, so the SDK adapter test runs there.
+- DuckDB is now in the dev dependency group for `analysis/cdc_questions.py`.
+
 ### Documentation
 
 - ADR 0007 and a README "Constraints" section: the zero-recurring-cost constraint, and each part of the design

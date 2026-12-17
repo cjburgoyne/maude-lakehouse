@@ -195,6 +195,7 @@ class _MemberProfiler:
         break). Reaching the header's count exactly completes the record; overshooting means the pending lines were
         a short record on their own, and the current line is then judged by itself.
         """
+        assert self.header is not None, "the header is read before any record is assembled"
         expected = len(self.header)
 
         if self.pending:
