@@ -16,7 +16,7 @@ Run the CLI with `uv run maude-lakehouse --help`.
 CI installs with `uv sync --locked`, so commit `uv.lock` whenever `pyproject.toml` changes. Type checking (ty) runs
 as a prek hook; coverage is reported in CI (`uv run pytest --cov` locally). The `upload` command
 needs the optional Databricks SDK (`uv sync --extra databricks`). The Linux CI job installs it, so the SDK adapter
-test rusn there; the Windows job doesn't, so the stand-in client path is tested too.
+test runs there; the Windows job doesn't, so the stand-in client path is tested too.
 
 ## Branches and pull requests
 
