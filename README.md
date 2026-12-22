@@ -22,8 +22,9 @@ profiling, and the bronze parser are in place and have been run on 89 million re
   ([ADR 0003](docs/adr/0003-bronze-layer.md)).
 - **Change data capture from evidence:** the monthly Add and Change files were analyzed in bronze before the
   silver merge was designed ([analysis](analysis/cdc_questions.py), [ADR 0005](docs/adr/0005-silver-add-change.md)).
-- **Engineering hygiene:** a pytest suite run in CI on Linux and Windows, lint, format, and spell-check hooks, a
-  protected `main` with pull requests, and an ADR for each design decision.
+- **Engineering hygiene:** a pytest suite run in CI on Linux and Windows with branch coverage, type checking
+  (ty), Dependabot, lint, format, and spell-check hooks, a protected `main` with pull requests, and an ADR for
+  each design decision.
 
 ## Why
 
@@ -206,14 +207,16 @@ constraint ([ADR 0007](docs/adr/0007-zero-recurring-cost.md)).
   files ([spike report](docs/spike-report.md)).
 - **M1, bronze in Databricks (done, `v0.2.0`):** bronze with quarantine and lineage for `mdrfoi`, `device`, and
   `foitext`, uploaded with the `upload` command and verified against the local manifest.
-- **M2, a silver and gold slice:** type checking with ty and coverage reporting; then one family end to end with
-  idempotent monthly Add/Change merges ([ADR 0005](docs/adr/0005-silver-add-change.md), proposed), dbt tests,
-  one gold mart, and a sample query.
+- **M2, a silver and gold slice:** type checking with ty, coverage reporting, and Dependabot (done); then one
+  family end to end with idempotent monthly Add/Change merges ([ADR 0005](docs/adr/0005-silver-add-change.md),
+  proposed), dbt tests, one gold mart, and a sample query.
 - **M3, automation:** a `maude-lakehouse run` command and a scheduled GitHub Actions workflow with retries, run
   history, and a run summary; a status command; manifest migrations and backup; a SQL bootstrap and an Asset
   Bundle for the silver job.
-- **M4, hardening:** a live smoke test, supply-chain checks, input hardening, and the remaining families
-  (patient and problem codes).
+- **M4, hardening:** a live smoke test, supply-chain checks, input hardening, data-quality checks, and the
+  remaining families (patient and problem codes).
+- **Later (ideas, not commitments):** openFDA enrichment, and an AI layer over the report narratives
+  (retrieval and classification, measured against an evaluation set).
 
 ## License
 
