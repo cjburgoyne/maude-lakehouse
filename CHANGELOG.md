@@ -24,6 +24,8 @@ All notable changes, by release. Versions follow the milestones in the README ro
 
 ### Documentation
 
+- README: the roadmap marks M2's quality gates done, adds data-quality checks to M4 and a "Later" line, and
+  "What this demonstrates" lists the new gates.
 - ADR 0007 and a README "Constraints" section: the zero-recurring-cost constraint, and each part of the design
   in three stages (today, next while still free, and at scale or with a budget).
 
